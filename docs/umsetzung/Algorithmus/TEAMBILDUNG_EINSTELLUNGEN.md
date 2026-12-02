@@ -8,9 +8,9 @@ Der Code liegt auf dem Branch `feature/team-formation-settings` in zwei Reposito
 - [teamable-frontend](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-frontend): Einstellungsdialog, Ziel `main` (der aktuelle `main` mit dem LMS-neutralen Frontend ist eingemergt)
 - [teamable-backend](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend): Übersetzung in Prioritäten, Ziel `master` (baut auf der [Backend-Integration](../Backend-Integration/INTEGRATION.md) auf, die schon gemergt ist)
 
-!!! warning "Stand 02.12.2026: gepusht, Pull Requests ausstehend"
-    Beide Branches liegen auf GitHub. Die Pull Requests nach `main` (Frontend) und `master` (Backend)
-    müssen noch angelegt werden.
+!!! warning "Stand 02.12.2026: Pull Requests offen"
+    Frontend: [teamable-frontend#2](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-frontend/pull/2) nach `main`,
+    Backend: [teamable-backend#5](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend/pull/5) nach `master`.
     **Offen** ist ein manueller Klicktest im Browser mit den [Testdaten](#testdaten).
 
 ## Ergebnis

@@ -8,9 +8,9 @@ The code is on the branch `feature/team-formation-settings` in two repositories:
 - [teamable-frontend](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-frontend): settings dialog, for `main` (the current `main` with the LMS-neutral frontend is merged in)
 - [teamable-backend](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend): translation into priorities, for `master` (builds on the [backend integration](../Backend-Integration/INTEGRATION_EN.md), which is already merged)
 
-!!! warning "As of 2026-12-02: pushed, pull requests pending"
-    Both branches are on GitHub. The pull requests into `main` (frontend) and `master` (backend)
-    still have to be opened.
+!!! warning "As of 2026-12-02: pull requests open"
+    Frontend: [teamable-frontend#2](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-frontend/pull/2) into `main`,
+    backend: [teamable-backend#5](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend/pull/5) into `master`.
     **Still open:** a manual click test in the browser with the [test data](#test-data).
 
 ## Result
