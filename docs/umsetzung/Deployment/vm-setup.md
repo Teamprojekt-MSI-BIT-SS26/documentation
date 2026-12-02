@@ -1,9 +1,9 @@
 # Set up the HTWG VM
 
 !!! info "What this is about"
-    Step-by-step setup and operation of the dev instance on the HTWG VM: Teamable (frontend and backend) and an own Moodle 4.5 with test data, behind HTTPS, reachable via the HTWG VPN. It runs the Teamable dev stack; how the stack works is explained in [Local setup with Docker](local-docker-setup.md#6-how-the-stack-works).
+    Step-by-step setup and operation of the dev instance on the HTWG VM: Teamable (frontend, backend and the algorithms service for team generation) and an own Moodle 4.5 with test data, behind HTTPS, reachable via the HTWG VPN. It runs the Teamable dev stack; how the stack works is explained in [Local setup with Docker](local-docker-setup.md#6-how-the-stack-works).
 
-    The VM is used to test the LTI launch and the student import on a server, to show Teamable to others and to try out Moodle versions (e.g. 5.3 for the RZ). It holds **test data only**. Production with real student data builds on this setup: [Production plan (draft)](production-plan.md).
+    The VM is used to test the LTI launch, the student import and the team generation on a server, to show Teamable to others and to try out Moodle versions (e.g. 5.3 for the RZ). It holds **test data only**. Production with real student data builds on this setup: [Production plan (draft)](production-plan.md).
 
     This page lists the commands in the order that works. The [local setup with Docker](local-docker-setup.md) uses the same stack and refers to sections 7 and 9 to 13 of this page.
 
@@ -27,10 +27,12 @@ flowchart LR
             WEB["web<br/>Teamable backend"]
             DB[("db<br/>Postgres")]
             FE["frontend<br/>Next.js"]
+            ALG["algorithms<br/>team generation"]
             MO["moodle<br/>127.0.0.1:8008"]
             CRON["moodle-cron"]
             MDB[("moodle-db<br/>MariaDB")]
             GW -->|"/api/ /admin/ /lti/ /oauth/"| WEB --> DB
+            WEB -->|"generate teams"| ALG
             GW -->|"everything else"| FE
             MO --> MDB
             CRON --> MDB
@@ -42,7 +44,7 @@ flowchart LR
     end
 ```
 
-The browser only talks to the host nginx, which picks the target by host name. The gateway splits Teamable into backend and frontend by path. The backend reaches Moodle via its public HTTPS address, that is, through the host nginx again.
+The browser only talks to the host nginx, which picks the target by host name. The gateway splits Teamable into backend and frontend by path. `algorithms` has no port and no host name; only `web` calls it inside the Compose network. The backend reaches Moodle via its public HTTPS address, that is, through the host nginx again.
 
 ---
 
@@ -110,9 +112,12 @@ sudo chown "$USER":"$USER" /opt/teamable
 git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack.git /opt/teamable/teamable-dev-stack
 
 cd /opt/teamable/teamable-dev-stack
-git clone -b local-moodle-lti-nrps-import https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend.git
+git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend.git
 git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-frontend.git
+git clone https://github.com/Teamprojekt-MSI-BIT-SS26/algorithms.git
 ```
+
+The default branches are used: `master` for the backend, `main` for frontend and algorithms.
 
 ---
 
@@ -142,11 +147,14 @@ SECRET_KEY=<random>
 POSTGRES_PASSWORD=<random>
 MOODLE_DB_ROOT_PASSWORD=<random>
 MOODLE_DB_PASSWORD=<random>
+
+TEAM_GENERATION_API_KEY=<random>
+ALGORITHMS_SECRET_KEY=<random>
 ```
 
 Create each `<random>` with `openssl rand -hex 32`. Set the passwords before the first start: the databases only read them when their volume is created.
 
-The backend does not read `SECRET_KEY` yet; it still uses the key hard-coded in `src/teamable/settings.py`. Set it anyway, so that nothing has to change once it does.
+With `DEBUG=FALSE`, the backend does not start without `SECRET_KEY`. `TEAM_GENERATION_API_KEY` is shared by `web` and `algorithms`; the stack passes it to both. `ALGORITHMS_SECRET_KEY` is the Django key of the algorithms service.
 
 ---
 
@@ -182,6 +190,8 @@ done
 Expected: issuer `GEANT TLS ECC 1`, the own host name in the SAN, and a key file for each name. If both certificates are there, skip 5.2, 8.1 and section 14.
 
 The folders `/etc/ssl/certs` and `/etc/ssl/private` belong to the RZ: do not store any own files there.
+
+**Renewal:** the current certificates are valid until 11 June 2027 (`-enddate` above). nginx only reads renewed files after `sudo systemctl reload nginx`; whether the RZ does that after a renewal is not clarified. This only matters if the VM is still in use after June 2027, so the RZ has not been asked. If it is: ask the RZ, or run `sudo systemctl reload nginx` after every renewal and check the new date with the `openssl` command above.
 
 ### 5.2 Temporary self-signed certificate
 
@@ -249,6 +259,14 @@ chmod 600 lti/config/private.key
 
 The backend in the container runs as `root` and can read the key.
 
+Exclude the folder from the Docker build. The `Dockerfile` of the backend copies `src/` into the image; without this file, the build fails with `permission denied` on `src/lti/config`, and with readable files the private key would end up in the image. The stack mounts the folder at runtime instead:
+
+```bash
+printf 'src/lti/config\n' > /opt/teamable/teamable-dev-stack/teamable-backend/.dockerignore
+```
+
+The file is untracked in the backend checkout and does not disturb `git pull`. Once the backend repository has its own `.dockerignore` with this entry, this step is no longer needed.
+
 ---
 
 ## 8. Start the stack
@@ -256,7 +274,7 @@ The backend in the container runs as `root` and can read the key.
 ```bash
 cd /opt/teamable/teamable-dev-stack
 docker compose up -d --build
-docker compose ps                 # all services "running"/"healthy"
+docker compose ps                 # 8 services "running"/"healthy"
 docker compose logs -f web        # collectstatic, migrate, gunicorn "Booting worker"
 ```
 
@@ -374,16 +392,8 @@ In Moodle, log in as admin and open *Site administration → Plugins → Activit
 | Public key | complete output of `cat public.key` above, including `-----BEGIN PUBLIC KEY-----` and `-----END PUBLIC KEY-----` |
 | Initiate login URL | `https://teamable-analytics.in.htwg-konstanz.de/lti/login/` |
 | Redirection URI(s) | `https://teamable-analytics.in.htwg-konstanz.de/lti/launch/` |
-| Custom parameters | the two lines below |
 | Tool configuration usage | **Show in activity chooser and as a preconfigured tool** |
 | Default launch container | **New window** |
-
-Custom parameters, both lines:
-
-```text
-canvas_course_id=$Context.id
-canvas_user_id=$User.id
-```
 
 **Services**
 
@@ -407,7 +417,7 @@ Points that often go wrong:
 - **`https://` and the exact host name** in all three URLs, no `localhost`, no IP address and no port.
 - **New window:** Django forbids embedding Teamable in an iframe, so it cannot open inside the Moodle page.
 - **RSA key:** with the pasted key, Moodle does not need to fetch a key from Teamable over the network.
-- **Custom parameters:** the launch of the current backend still expects the Canvas fields `canvas_course_id` and `canvas_user_id`; Moodle fills them with the course ID and the user ID.
+- **No custom parameters:** the backend reads course and user from the LTI standard fields. Custom parameters left over from an older setup (`canvas_course_id`, `canvas_user_id`) do no harm.
 - **Names and Role Provisioning** is needed for the student import, **name and email** so that Teamable knows the teacher.
 
 ### Where to find Client ID and Deployment ID
@@ -458,19 +468,7 @@ The file is read on every launch; no restart needed.
 
 ### 12.1 Organization in Teamable
 
-Open **`https://teamable-analytics.in.htwg-konstanz.de/admin/`** and log in with the superuser from section 8. Under *Organizations* click **Add**:
-
-| Field | Value |
-|---|---|
-| Name | `HTWG Test` |
-| LMS type | **MOODLE** |
-| LMS API URL | `https://moodle-teamable-analytics.in.htwg-konstanz.de` (without a trailing `/`) |
-
-Click **Save**.
-
-- Without an organization, the LTI launch fails with an `IntegrityError`: every course is attached to an organization.
-- With LMS type `CANVAS`, "Import students" runs the Canvas import and fails.
-- The LMS API URL must be exactly the Platform ID of Moodle (the top-level key in `lti_config_settings.json`). Teamable uses it to find the LTI configuration for the import.
+Nothing to do: the first launch from Moodle creates the organization (LMS type `MOODLE`, LMS API URL = Platform ID of Moodle). The superuser from section 8 is only needed for the Teamable admin.
 
 ### 12.2 Test course in Moodle
 
@@ -481,45 +479,31 @@ In Moodle as admin: *Site administration → Courses → **Manage courses and ca
 | Course full name | `Kurs 1` |
 | Course short name | `Kurs1` |
 
-Leave the rest at the defaults and click **Save and display**. The short name matters: the CSV file in 12.3 enrolls the students by it.
+Leave the rest at the defaults and click **Save and display**. The names are examples; the short name matters if the users are enrolled via CSV (12.3).
 
-### 12.3 Test students via CSV upload
+### 12.3 Test users
 
-The course `Kurs1` from 12.2 has to exist **before** the upload. Otherwise Moodle creates the users but does not enroll them and reports an unknown course in the result.
+Teamable needs a course with a teacher and several students. Use **invented data only**; never upload real students to this VM.
 
-Save the following content **on your own machine** as `test-students.csv`, encoding **UTF-8**:
-
-```csv
-username,password,firstname,lastname,email,idnumber,course1,role1
-anna.mueller,Test1234!,Anna,Müller,anna.mueller@example.com,100001,Kurs1,student
-ben.schmidt,Test1234!,Ben,Schmidt,ben.schmidt@example.com,100002,Kurs1,student
-clara.weber,Test1234!,Clara,Weber,clara.weber@example.com,100003,Kurs1,student
-david.fischer,Test1234!,David,Fischer,david.fischer@example.com,100004,Kurs1,student
-emma.wagner,Test1234!,Emma,Wagner,emma.wagner@example.com,100005,Kurs1,student
-felix.becker,Test1234!,Felix,Becker,felix.becker@example.com,100006,Kurs1,student
-```
-
-| Column | Meaning |
+| Role in the course | Purpose |
 |---|---|
-| `username`, `password` | login of the test student in Moodle |
-| `idnumber` | ID number in Moodle, at the HTWG the student ID number (Matrikelnummer). Arrives in Teamable via NRPS as `lis_person_sourcedid` |
-| `course1` | short name of the course the student is enrolled in (`Kurs1`) |
-| `role1` | `student` enrolls the person as a student |
+| Teacher (*editingteacher*) | starts Teamable from the course, imports the students and generates teams. The Moodle admin can do this as well |
+| Student | is imported into Teamable. Teams have 3 to 5 members by default, so at least 6 students are needed for more than one team |
 
-Upload it in Moodle: *Site administration → Users → Accounts → **Upload users***
+The quickest way is a CSV upload: *Site administration → Users → Accounts → **Upload users***, delimiter **`,`**, encoding **UTF-8**.
 
-1. Choose `test-students.csv` (drag and drop or *Choose a file*).
-2. CSV delimiter **`,`**, encoding **UTF-8**, then **Upload users**.
-3. The preview shows the six rows. Leave the settings at the defaults and click **Upload users** again.
-4. Moodle shows the result: six users created and enrolled in `Kurs 1`. Click **Continue**.
+- Columns: `username`, `password`, `firstname`, `lastname`, `email`, plus `course1` (short name of the course) and `role1` (`student` or `editingteacher`) for the enrolment.
+- The course has to exist **before** the upload. Otherwise Moodle creates the users but does not enroll them.
+- If some of the users already exist, choose the upload type **Add new and update existing users**; the default skips them and does not enroll them.
+- Example: `test-data/moodle-users.csv` in `teamable-dev-stack` (15 students and a teacher for the course `Kurs1`, with a placeholder for the password; see its README).
 
-Check: in the course `Kurs 1` → *Participants*, the six students are listed with the role *Student*.
+Teamable only receives first name, last name, Moodle user ID and role. An ID number (`idnumber`, at the HTWG the student ID number) is not imported.
 
-Use invented test data only. Never upload real students to this VM.
+Check: in the course → *Participants*, the users are listed with their roles.
 
 ### 12.4 Add Teamable to the course
 
-In the course `Kurs 1`:
+In the test course:
 
 1. Turn on **Edit mode** (switch at the top right).
 2. In any section, click **Add an activity or resource**.
@@ -530,31 +514,32 @@ In the course `Kurs 1`:
 
 ## 13. Test
 
-1. In Moodle, as admin, open the course `Kurs 1` and click the activity **Teamable**. It opens in a **new window** (allow pop-ups for the Moodle address if the browser blocks it).
-2. You land directly in the Teamable frontend in the course `Kurs 1`, without a separate login. The address is `https://teamable-analytics.in.htwg-konstanz.de/…`.
-3. Click **Import students**.
-4. Under **Students**, the six test students appear with first name, last name and student ID (`100001` to `100006`).
+1. In Moodle, log in as the teacher of the test course (or as admin), open the course and click the activity **Teamable**. It opens in a **new window** (allow pop-ups for the Moodle address if the browser blocks it).
+2. You land directly in the Teamable frontend in the course, without a separate login. The address is `https://teamable-analytics.in.htwg-konstanz.de/…`.
+3. Click **Import students**. Under **Students**, all students of the course appear with first and last name.
+4. Click **Generate teams** without selecting an attribute, then open the new team set: every student is in exactly one team.
+
+Without attributes, the teams are practically random; that is enough to test the flow. Moodle does not deliver attributes to Teamable. To test with attributes, `teamable-dev-stack` contains an optional seed script for its example data (`test-data/seed_attributes.py`, see its README).
 
 Check on the VM:
 
 ```bash
 cd /opt/teamable/teamable-dev-stack
-docker compose logs --tail=100 web     # LTI launch, then "NRPS members:" with the data from Moodle
+docker compose logs --tail=100 web algorithms     # LTI launch, import, request to algorithms
 ```
 
-In the Teamable admin (`https://teamable-analytics.in.htwg-konstanz.de/admin/`), *Course members* lists the six students with the role *Student*.
+In the Teamable admin (`https://teamable-analytics.in.htwg-konstanz.de/admin/`), *Course members* lists the students with the role *Student*.
 
 | Problem | Cause / solution |
 |---|---|
 | Launch: `500`, log: `CERTIFICATE_VERIFY_FAILED` | nginx uses the temporary certificate from 5.2, but the workaround from 8.1 is missing. Check with `grep ssl_certificate /etc/nginx/sites-available/teamable-dev` |
-| Launch: `IntegrityError … organization` | organization missing (12.1); create it and start the activity again from the course |
 | `iss … [client_id=…] not found in settings` | Platform ID or Client ID in `lti_config_settings.json` does not match Moodle exactly (sections 10 and 11) |
-| `Missing canvas_course_id/canvas_user_id custom claims` | custom parameters of the Moodle tool missing or incomplete (section 10) |
-| Moodle: "Invalid request" | Tool URL and Redirection URI(s) differ, or the page was reloaded: start the activity again from the course |
+| Moodle: "Invalid request" | Redirection URI(s) empty, Tool URL and Redirection URI(s) differ, or the page was reloaded: start the activity again from the course |
 | `mod/lti/launch.php` reloads endlessly | Initiate login URL of the tool is empty (section 10) |
 | `400 Bad Request` from Teamable | Teamable opened under another host name than `TEAMABLE_HOST`, e.g. in the tool URLs |
-| "Unable to import students. Please relaunch Teamable from your Canvas dashboard …" | organization not set to `MOODLE` (12.1), or Names and Role Provisioning not enabled on the tool (section 10). The message is hard-coded and always mentions Canvas |
-| Import shows no students | students not enrolled in `Kurs 1`, e.g. because the course did not exist yet during the upload: check *Participants*, create the course and upload the CSV file again with *Upload type* **Add new and update existing users** (12.2, 12.3); the default skips existing users and does not enroll them |
+| "Unable to import students. Please relaunch Teamable from Moodle …", log: `Course has no NRPS memberships URL` | Names and Role Provisioning not enabled on the tool (section 10), or the course was not launched from Moodle since the last database change: enable it and start the activity again from the course |
+| Import shows no students | students not enrolled in the course, e.g. because the course did not exist yet during the upload: check *Participants*, create the course and upload the CSV file again with *Upload type* **Add new and update existing users** (12.3) |
+| "Generate teams" fails | `docker compose logs algorithms web`. Authentication error from algorithms: `TEAM_GENERATION_API_KEY` changed without recreating both containers (`docker compose up -d web algorithms`). Fewer than 3 students: no team reaches the minimum size |
 
 ---
 
@@ -596,7 +581,7 @@ sudo rm -r /etc/ssl/teamable
 sudo rm /root/teamable-dev.nginx.bak
 ```
 
-The RZ renews the certificates in place. nginx only reads the renewed files after `sudo systemctl reload nginx`; whether the renewal by the RZ does that is still open.
+For the renewal of the RZ certificates, see 5.1.
 
 ---
 
@@ -642,9 +627,13 @@ Kernel updates only take effect after a reboot; if `/var/run/reboot-required` ex
 cd /opt/teamable/teamable-dev-stack
 git -C teamable-backend pull
 git -C teamable-frontend pull
+git -C algorithms pull
 docker compose up -d --build        # migrations run automatically on start
+docker compose restart gateway      # see below
 docker compose logs -f web
 ```
+
+Restart the gateway after `web` or `frontend` were recreated. nginx in the gateway resolves `web` and `frontend` to IP addresses only when it starts; recreated containers get new addresses, and the gateway answers `502` until it is restarted. A reboot of the VM starts all containers together and does not need this.
 
 ### 15.4 Stack files
 
@@ -704,12 +693,13 @@ The VM only has test data, so there are no regular backups. Moodle (`moodledata`
 | Symptom | Cause / solution |
 |---|---|
 | `nginx -t`: `cannot load certificate` | The file named in `ssl_certificate` does not exist. RZ certificates not there yet: create the temporary certificate (5.2) and point nginx to it (section 6) |
+| `docker compose build`: `open …/teamable-backend/src/lti/config: permission denied` | `.dockerignore` in the backend checkout missing (section 7) |
 | `openssl genrsa`: `Permission denied` in `lti/config` | The folder belongs to `root`, because the stack was started before it existed. `sudo chown -R "$USER":"$USER" lti/config` in `teamable-backend/src`, then create the keys again |
 | LTI launch `500`, log: `CERTIFICATE_VERIFY_FAILED … self-signed certificate` | Only with the self-signed certificate: workaround from 8.1 missing or `web` not recreated (`docker compose up -d web`) |
 | LTI launch `500`, log: `CERTIFICATE_VERIFY_FAILED … unable to get local issuer certificate` | The certificate file nginx uses lacks the intermediate chain. The RZ files contain it (check in 5.1); ask the RZ if `grep -c` prints `1` |
 | `apt`, Docker installation, `docker compose build` or `git clone` hang until a timeout | Outgoing traffic is blocked by the RZ firewall. Ask the RZ to allow outgoing 80/443 and DNS (53) |
 | SSH connection breaks or parts of the HTWG network are unreachable after Docker starts | Docker networks (`172.17.0.0/16` and following) overlap with addresses of the HTWG network or the VPN. Add `default-address-pools` to `/etc/docker/daemon.json` from section 2 (e.g. `{"base": "10.200.0.0/16", "size": 24}`, choose a range the HTWG does not use), restart Docker and recreate the stack (`docker compose down && docker compose up -d`) |
-| `502 Bad Gateway` from the host nginx | Stack not running (`docker compose ps`), `web`/`frontend` still starting, or ports in `host-nginx.conf` do not match `TEAMABLE_PORT`/`MOODLE_PORT` |
+| `502 Bad Gateway` from the host nginx | Stack not running (`docker compose ps`), `web`/`frontend` still starting, `web`/`frontend` recreated without restarting the gateway (`docker compose restart gateway`, 15.3), or ports in `host-nginx.conf` do not match `TEAMABLE_PORT`/`MOODLE_PORT` |
 | `403 CSRF verification failed` | `X-Forwarded-Proto https` does not arrive: snippet not included in the host nginx, or `TEAMABLE_URL` is not `https://` |
 | `web` cannot reach Moodle (`certs.php`, import) | Firewall on the VM (e.g. `ufw`) blocks connections from the Docker bridge to port 443 of the host. Allow 443 for the Docker networks |
 | `password authentication failed` / `Access denied` in the database logs | Password in `.env` differs from the one used when the volume was created (section 4) |

@@ -1,7 +1,7 @@
 # Local setup with Docker
 
 !!! info "What this is about"
-    Runs Moodle 4.5, the Teamable backend and the Teamable frontend locally in **one Docker Compose project**, with frontend and backend behind one [gateway](#the-gateway). It is used for development and to test the LTI launch and the student import end to end.
+    Runs Moodle 4.5, the Teamable backend, the Teamable frontend and the algorithms service for team generation locally in **one Docker Compose project**, with frontend and backend behind one [gateway](#the-gateway). It is used for development and to test the LTI launch, the student import and the team generation end to end.
 
     The **same stack** runs on the HTWG VM; only the `.env` differs (locally plain HTTP on `*.localhost`, on the VM HTTPS via the host nginx). This page only describes what is different locally and otherwise refers to [Set up the HTWG VM](vm-setup.md).
 
@@ -28,30 +28,31 @@ Chrome and Firefox resolve every `*.localhost` name to `127.0.0.1` without any c
 
 ## 2. Clone the repositories
 
-Clone `teamable-dev-stack` and the two application repositories into it (ignored by Git):
+Clone `teamable-dev-stack` and the three application repositories into it (ignored by Git):
 
 ```bash
 git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack.git
 cd teamable-dev-stack
-git clone -b local-moodle-lti-nrps-import https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend.git
+git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend.git
 git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-frontend.git
+git clone https://github.com/Teamprojekt-MSI-BIT-SS26/algorithms.git
 ```
 
 ```text
 teamable-dev-stack/
 ├── docker-compose.yml, gateway.conf.template, moodle-config.php, ...
 ├── .env                  # from .env.example, never commit
-├── teamable-backend/     # branch local-moodle-lti-nrps-import
-└── teamable-frontend/    # branch main
+├── teamable-backend/     # branch master
+├── teamable-frontend/    # branch main
+└── algorithms/           # branch main
 ```
-
-The backend branch `local-moodle-lti-nrps-import` is a spike branch with the Moodle support (LTI with standard claims, import via NRPS). Since 2026-11-18, `master` also has Moodle support, but it generates teams via the separate algorithms API, which the stack does not contain yet. Until the stack is switched, use the spike branch.
 
 Existing checkouts elsewhere can be used instead of new clones, via `.env`:
 
 ```bash
 BACKEND_DIR=../teamable-backend
 FRONTEND_DIR=../teamable-frontend
+ALGORITHMS_DIR=../algorithms
 ```
 
 ## 3. `.env`
@@ -69,12 +70,12 @@ The values of `.env.example` work locally as they are. The most important switch
 | LTI deployment ID | not checked | `deployment_ids` needed in the LTI config |
 | Errors | detailed Django error page in the browser | plain `500`, details in `docker compose logs web` |
 
-Switching `DEBUG` means switching the database: superuser and organization have to be created again in the other one (sections 4 and 5), otherwise the launch fails with an `IntegrityError`.
+Switching `DEBUG` means switching the database: create the superuser again in the other one (section 4) and start Teamable again from Moodle.
 
 !!! warning "`DEBUG=TRUE` loses data"
-    With `DEBUG=TRUE`, superuser, organization, courses and imported students are gone as soon as `web` is recreated (`docker compose up --build`, `down`/`up`). For data that should survive, use `DEBUG=FALSE`.
+    With `DEBUG=TRUE`, superuser, courses, imported students and teams are gone as soon as `web` is recreated (`docker compose up --build`, `down`/`up`). For data that should survive, use `DEBUG=FALSE`.
 
-The placeholder passwords are acceptable for a local stack that is only bound to `127.0.0.1`. On the VM, they are replaced ([VM setup, section 4](vm-setup.md#4-env)).
+The placeholder passwords and keys (including `TEAM_GENERATION_API_KEY`, which `web` and `algorithms` share) are acceptable for a local stack that is only bound to `127.0.0.1`. On the VM, they are replaced ([VM setup, section 4](vm-setup.md#4-env)).
 
 !!! tip "Keep the data of the old local stack"
     The previous version of this stack used the Compose project name `teamable-local`. To keep its volumes (Moodle installation, Postgres), set `COMPOSE_PROJECT_NAME=teamable-local` in `.env`. The default `teamable-dev` starts with empty volumes.
@@ -108,8 +109,7 @@ Follow [VM setup](vm-setup.md), sections 9 to 13, with the local values:
 | Tool URL and Redirection URI(s) (10) | `http://teamable.localhost:8080/lti/launch/` |
 | Initiate login URL (10) | `http://teamable.localhost:8080/lti/login/` |
 | Top-level key in `lti_config_settings.json` (11) | `http://moodle.localhost:8008`; the three Moodle URLs below it start with the same prefix |
-| LMS API URL of the organization (12.1) | `http://moodle.localhost:8008` |
-| Teamable admin (12.1) | `http://teamable.localhost:8080/admin/` |
+| Teamable admin | `http://teamable.localhost:8080/admin/` |
 | Folder in the commands | your checkout of `teamable-dev-stack` instead of `/opt/teamable/teamable-dev-stack` |
 
 Differences to the VM:
@@ -117,7 +117,7 @@ Differences to the VM:
 - **`http://` and the port** belong to the URLs. The rule "no port" from section 10 only applies to the VM; locally the URLs must match `TEAMABLE_URL` and `MOODLE_URL` in `.env` exactly.
 - **No certificate:** no warning in the browser; `MOODLE_SSLPROXY` stays `false`.
 - **Moodle installation** (9) only on the first start with an empty volume.
-- **`DEBUG=TRUE`:** `deployment_ids` is not checked, and the organization (12.1) has to be created again after each recreation of `web`.
+- **`DEBUG=TRUE`:** `deployment_ids` is not checked. After each recreation of `web`, start Teamable again from Moodle and import the students again.
 
 ## 6. How the stack works
 
@@ -125,12 +125,13 @@ Differences to the VM:
 
 | File | Purpose |
 | --- | --- |
-| `docker-compose.yml` | Services `gateway`, `web` (backend), `db` (Postgres), `frontend`, `moodle`, `moodle-db` (MariaDB), `moodle-cron`. Host names and URLs come from `.env`. |
+| `docker-compose.yml` | Services `gateway`, `web` (backend), `db` (Postgres), `algorithms` (team generation), `frontend`, `moodle`, `moodle-db` (MariaDB), `moodle-cron`. Host names and URLs come from `.env`. |
 | `.env.example` | Template for `.env` with the local values |
 | `gateway.conf.template` | Configuration of the `gateway` container ([section 6.2](#the-gateway)) |
 | `moodle-config.php` | Own `config.php` instead of the one the Moodle image generates: same database and `wwwroot` settings, plus `sslproxy` (needed behind HTTPS on the VM) |
 | `host-nginx.conf`, `teamable-proxy.conf` | Only for the VM: templates for the host nginx ([VM setup, section 6](vm-setup.md#6-host-nginx)) |
-| `.gitignore` | Ignores `.env`, `docker-compose.override.yml` and the two checkouts |
+| `test-data/` | Example test users for Moodle and an optional seed script for attributes ([VM setup, 12.3 and 13](vm-setup.md#123-test-users)) |
+| `.gitignore` | Ignores `.env`, `docker-compose.override.yml`, the three checkouts and `test-data/*.local.csv` |
 | `README.md` | Short start and links to this documentation |
 
 Points worth knowing:
@@ -138,13 +139,16 @@ Points worth knowing:
 - **Host names from `.env`:** `TEAMABLE_HOST`, `TEAMABLE_URL`, `MOODLE_HOST`, `MOODLE_URL`. The backend gets them as `SERVER_NAME` and `FRONTEND_BASE_URL`, the frontend as build args, Moodle as `WWWROOT`.
 - **Frontend build args:** `next.config.js` writes `BACKEND_BASE_URI` into the client bundle at build time. After changing `TEAMABLE_URL`, rebuild the frontend (`docker compose build frontend`). `dockerfile_inline` needs Docker Compose 2.17 or newer.
 - **Moodle image:** pinned to `brandkern/moodle:v4.5.4` (`MOODLE_IMAGE`). `moodle-cron` runs the scheduled tasks of Moodle with the same image and configuration.
-- **LTI configuration:** `teamable-backend/src/lti/config/` is mounted read-only into `web`. Create or edit the files on the host, not inside the container.
+- **LTI configuration:** `teamable-backend/src/lti/config/` is mounted read-only into `web`. Create or edit the files on the host, not inside the container. If the folder belongs to `root`, the build needs a `.dockerignore` ([VM setup, section 7](vm-setup.md#7-lti-key-pair)).
+- **Algorithms service:** `web` calls it at `http://algorithms:8001/` inside the Compose network; it has no port on the host. The stack creates the hash of `TEAM_GENERATION_API_KEY` that the service expects on every start.
 
 ### 6.2 The gateway {#the-gateway}
 
 `gateway` is a plain `nginx:1.28` container with `gateway.conf.template` as its configuration. It is part of this stack, not of the backend or frontend repository. The stack only builds the `Dockerfile` of the backend and does not use its `docker-compose.yml` with its own nginx.
 
 It puts frontend and backend behind **one origin**: backend paths (`/api/`, `/admin/`, `/lti/`, `/oauth/`) go to `web:8000`, `/static/` is served from the volume `backend-static` (CSS of the Django admin), everything else goes to `frontend:3000`. With one origin there is no CORS, and the redirect from the backend to the frontend after the LTI launch stays on the same host.
+
+nginx resolves `web` and `frontend` only when the gateway starts. After rebuilding only one of them (`docker compose up -d --build web`), restart the gateway (`docker compose restart gateway`), otherwise it answers `502`.
 
 The backend prefixes are fixed in `gateway.conf.template`. A backend route with a new prefix (e.g. `/auth/…`) ends up in the frontend and gets a `404` from Next.js until the `location` for the backend is extended. The other way round, the frontend must not use pages under these prefixes.
 
@@ -173,6 +177,7 @@ Headers the backend depends on:
 | --- | --- | --- |
 | Browser | Teamable, Moodle | locally `*.localhost` → `127.0.0.1`, ports `8080`/`8008`; on the VM via the host nginx |
 | `gateway` | `web`, `frontend` | Compose network (`web:8000`, `frontend:3000`) |
+| `web` | `algorithms` | Compose network (`algorithms:8001`) |
 | `web` | Moodle (`certs.php` at launch, `token.php` and NRPS at import) | `MOODLE_HOST` → `host-gateway` |
 | `frontend` (server side) | backend | `TEAMABLE_HOST` → `host-gateway` |
 | `moodle` | tool URLs | `TEAMABLE_HOST` → `host-gateway` |
@@ -191,8 +196,8 @@ Errors that are specific to the local stack. Errors in the LTI launch, the regis
 | `Exception: iss http://moodle.localhost:8008 not found in settings` | The **top-level key** of `lti_config_settings.json` is not exactly `MOODLE_URL` (e.g. still `http://localhost:8008`). Changing only the three URLs below it is not enough. |
 | Moodle: "Invalid request" | Tool URL and Redirection URI(s) in Moodle are not identical, e.g. one of them still uses `localhost:8080`. Or the page was reloaded: start the activity again from the course. |
 | `400 Bad Request` from the backend | Only with `DEBUG=FALSE`: the requested host name is not `TEAMABLE_HOST`, e.g. Teamable opened as `localhost:8080`, or the tool URLs in Moodle use `localhost`. With `DEBUG=TRUE` all host names are allowed. |
-| LTI launch: `IntegrityError … NOT NULL constraint failed: app_course.organization_id` | No organization whose LMS API URL is exactly `MOODLE_URL`. With `DEBUG=TRUE` this happens after every recreation of `web`, because the SQLite database is new. Create the organization (section 5), then start the launch again from the course. |
-| Organization, superuser and students are gone | `DEBUG=TRUE` and `web` was recreated (section 3), or `COMPOSE_PROJECT_NAME` changed, so Compose uses other volumes. |
+| `502 Bad Gateway` after rebuilding `web` or `frontend` | The gateway still uses the old container address: `docker compose restart gateway` (section 6.2). |
+| Superuser, courses and students are gone | `DEBUG=TRUE` and `web` was recreated (section 3), or `COMPOSE_PROJECT_NAME` changed, so Compose uses other volumes. |
 | Error when fetching `certs.php` or `token.php`, import times out | `web` cannot reach `MOODLE_HOST`. On Linux, see the note in section 6.3. |
 | Frontend calls `localhost:8000` or an old address | Frontend image built without the current build args. `docker compose build frontend` after changing `TEAMABLE_URL`. |
 
