@@ -1,7 +1,7 @@
 # Own server deployment
 
 !!! warning "Plan, not implemented"
-    This page describes our own approach for the GPU server: vLLM, LiteLLM and personal API keys. It was not implemented: the server admin provides the existing Ollama instead, reached through the VPN and an SSH tunnel. How to use it is described in [Use the Ollama Model on the AI Server with Claude Code](../../umsetzung/Deployment/ollama-claude-code.md).
+    This page describes our own approach for the GPU server: vLLM, LiteLLM and personal API keys. It was not implemented: the server admin provides the existing Ollama instead, reached through the VPN and an SSH tunnel. How to use it is described in [Ollama with Claude Code](../../umsetzung/Deployment/ollama-claude-code.md).
 
 This guide sets up an open-weight AI model on the GPU server, so that developers can use it with their AI coding assistants through one API. Every developer authenticates with a personal API key. Code and requests stay on this server; no external provider is involved. There are no costs or quotas per request; only the number of parallel requests per person is limited, so that one person cannot use the whole capacity.
 
