@@ -4,9 +4,12 @@ Ergebnisse aus der Umsetzungsphase.
 
 ## Algorithmus
 
+- **[Überblick: Was in welchem Sprint gemacht wurde](Algorithmus/SPRINT_UEBERSICHT.md)**
 - [Lokale Ausführung ohne Canvas (Deutsch)](Algorithmus/LOKALE_AUSFUEHRUNG.md) · [English](Algorithmus/LOKALE_AUSFUEHRUNG_EN.md)
 - [Testlauf mit Beispieldaten (Deutsch)](Algorithmus/TESTLAUF.md) · [English](Algorithmus/TESTLAUF_EN.md)
 - [Übergabe: Ausführung, Schnittstelle und Konfiguration (Deutsch)](Algorithmus/UEBERGABE.md) · [English](Algorithmus/UEBERGABE_EN.md)
+- [Teamgröße und Kriterien für die Teambildung festlegen (Deutsch)](Algorithmus/TEAMBILDUNG_EINSTELLUNGEN.md) · [English](Algorithmus/TEAMBILDUNG_EINSTELLUNGEN_EN.md)
+- [Demo: Teamable lokal starten und die Teambildung vorführen](Algorithmus/DEMO_STARTEN.md)
 
 ## Deployment
 
