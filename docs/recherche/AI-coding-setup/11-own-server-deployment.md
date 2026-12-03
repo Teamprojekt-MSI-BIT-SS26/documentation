@@ -1,10 +1,13 @@
-# AI Model Deployment on the GPU Server
+# Own server deployment
+
+!!! warning "Plan, not implemented"
+    This page describes our own approach for the GPU server: vLLM, LiteLLM and personal API keys. It was not implemented: the server admin provides the existing Ollama instead, reached through the VPN and an SSH tunnel. How to use it is described in [Use the Ollama Model on the AI Server with Claude Code](../../umsetzung/Deployment/ollama-claude-code.md).
 
 This guide sets up an open-weight AI model on the GPU server, so that developers can use it with their AI coding assistants through one API. Every developer authenticates with a personal API key. Code and requests stay on this server; no external provider is involved. There are no costs or quotas per request; only the number of parallel requests per person is limited, so that one person cannot use the whole capacity.
 
 Model, engine settings and server setup are chosen to fit each other and the A100 GPUs. Settings that cannot be decided in advance are measured with a [benchmark](#9-benchmark-and-tuning). How many GPUs we get is still open; the guide describes the setup with 4 GPUs and a variant with 2 (see [How many GPUs](#how-many-gpus)).
 
-It builds on the research in [Our resources](../../recherche/AI-coding-setup/8-our-resources.md) and the [Evaluation](../../recherche/AI-coding-setup/9-evaluation.md).
+It builds on the research in [Our resources](8-our-resources.md) and the [Evaluation](9-evaluation.md).
 
 ## Overview
 
@@ -137,7 +140,7 @@ The strongest open-weight models, such as Kimi K3, DeepSeek-V4-Pro or GLM-5.3, h
 
 It also fits the hardware well:
 
-- **Fast on the A100:** the speed of answers is limited by how fast the GPUs read the weights from memory. Flash-Next is a mixture-of-experts model with 125B parameters, of which only 6B are active per token. In 4 bits, it reads only a few GB per token, spread across four GPUs. The dense Qwen3.8-27B reads all 27B parameters for every token (see [Active parameters](../../recherche/AI-coding-setup/5-models.md#active-parameters)).
+- **Fast on the A100:** the speed of answers is limited by how fast the GPUs read the weights from memory. Flash-Next is a mixture-of-experts model with 125B parameters, of which only 6B are active per token. In 4 bits, it reads only a few GB per token, spread across four GPUs. The dense Qwen3.8-27B reads all 27B parameters for every token (see [Active parameters](5-models.md#active-parameters)).
 - **Small context memory:** only 12 of its 48 layers store a classic KV cache, so many long agent sessions fit at the same time.
 - **Multi-token prediction (MTP):** the model can propose several tokens at once, which vLLM checks in one step. This makes answers faster without changing them.
 - **One model for all uses:** a separate model for documentation would need GPUs of its own; then only a weaker model would fit for programming. Flash-Next follows instructions well (IFBench 81.3) and is also used for documentation.
@@ -145,7 +148,7 @@ It also fits the hardware well:
 !!! warning "Open points"
     - **Benchmarks** are reported by Qwen and were not reproduced independently.
     - **License:** the model is licensed under `qwen-community-1.0`, not Apache 2.0. Read it before use.
-    - **4-bit version from the community:** Qwen only publishes BF16 and FP8. The 4-bit version used here comes from a single author. Test it with the [test tasks of the evaluation](../../recherche/AI-coding-setup/9-evaluation.md#5-test-task) before the team relies on it. If it does not work, use the [fallback with two models](#fallback-two-smaller-models) (4 GPUs) or the [variant with 2 GPUs](#variant-with-2-gpus).
+    - **4-bit version from the community:** Qwen only publishes BF16 and FP8. The 4-bit version used here comes from a single author. Test it with the [test tasks of the evaluation](9-evaluation.md#5-test-task) before the team relies on it. If it does not work, use the [fallback with two models](#fallback-two-smaller-models) (4 GPUs) or the [variant with 2 GPUs](#variant-with-2-gpus).
 
 ### Memory
 
@@ -499,7 +502,7 @@ Run it with `--max-concurrency` 1, 4 and 8, and compare these variants. Change o
 
 **MTP needs real text:** with `--dataset-name random`, the prompts consist of random tokens, which MTP can hardly predict, so it looks worse than it is. Compare MTP with real prompts instead, e.g. `--dataset-name sharegpt` with the ShareGPT dataset ([vLLM benchmarks](https://docs.vllm.ai/en/latest/contributing/benchmarks/)) or the prompts of the test tasks.
 
-Note the results and the chosen settings on this page. Then check the quality of the answers with the three [test tasks of the evaluation](../../recherche/AI-coding-setup/9-evaluation.md#5-test-task) using `coding-agent`, and compare with GWDG Chat AI and Claude Code from the evaluation. The 4-bit kernels for this model are new, so the author recommends this check on your own hardware.
+Note the results and the chosen settings on this page. Then check the quality of the answers with the three [test tasks of the evaluation](9-evaluation.md#5-test-task) using `coding-agent`, and compare with GWDG Chat AI and Claude Code from the evaluation. The 4-bit kernels for this model are new, so the author recommends this check on your own hardware.
 
 ## Authentication
 
@@ -543,7 +546,7 @@ LiteLLM stores the requests and tokens per key. They can be viewed in the admin 
 
 ## Tests
 
-The API is OpenAI-compatible; every request sends the personal key as `Authorization: Bearer`. How developers connect their assistants is described on a separate page: [Connect an AI Coding Assistant](connect-ai-assistant.md). `<ai-api-host>` is a placeholder for the DNS name the operator gives us.
+The API is OpenAI-compatible; every request sends the personal key as `Authorization: Bearer`. How developers connect their assistants is described on a separate page: [Own server connection](12-own-server-connect.md). `<ai-api-host>` is a placeholder for the DNS name the operator gives us.
 
 Run these tests after the setup and after every change to Nginx, the firewall or `compose.yaml`. For the tests, create a key for yourself (see [Create a key](#create-a-key)) and store it in `AI_API_KEY`.
 
@@ -628,7 +631,7 @@ Note the date and the result on this page.
 
 ### OpenCode
 
-Connect OpenCode as described in [Connect an AI Coding Assistant](connect-ai-assistant.md) and let it create a file in an empty test directory. If the file is created, tool calls work end to end. Before the rollout, check which of the two key variants (`{file:…}` or `{env:…}`) works with the current OpenCode version: in a local test, OpenCode 2.2.7 did not send the key with `{env:…}`, and the file variant has not been tested yet.
+Connect OpenCode as described in [Own server connection](12-own-server-connect.md) and let it create a file in an empty test directory. If the file is created, tool calls work end to end. Before the rollout, check which of the two key variants (`{file:…}` or `{env:…}`) works with the current OpenCode version: in a local test, OpenCode 2.2.7 did not send the key with `{env:…}`, and the file variant has not been tested yet.
 
 The `limit` values in the OpenCode configuration must match the server: `context` is `--max-model-len` from [step 5](#5-docker-compose), `output` must be smaller. vLLM rejects a request whose prompt and requested output together exceed `--max-model-len`, and OpenCode needs the value to know when to compact a long session. If `--max-model-len` changes, update the configuration on the connection page.
 
@@ -641,8 +644,8 @@ The criteria of the [task #68](https://github.com/Teamprojekt-MSI-BIT-SS26/docum
 | Reachable only from the allowed networks | [Access from outside](#access-from-outside) | open |
 | Requests without valid authentication are rejected | [API tests](#api): `401` without key, `404` for admin endpoints; a revoked key returns `401` | open |
 | The service restarts after a reboot | [Restart after a reboot](#restart-after-a-reboot) | open |
-| At least two team members have connected their assistant | each of them follows [Connect an AI Coding Assistant](connect-ai-assistant.md) and runs a task with `coding-agent` | open |
-| A guide for connecting an assistant is in the repository | [Connect an AI Coding Assistant](connect-ai-assistant.md) | done |
+| At least two team members have connected their assistant | each of them follows [Own server connection](12-own-server-connect.md) and runs a task with `coding-agent` | open |
+| A guide for connecting an assistant is in the repository | [Own server connection](12-own-server-connect.md) | done |
 
 ## Other setups
 
@@ -659,7 +662,7 @@ Changes to the vLLM service in [step 5](#5-docker-compose):
 - take `--tool-call-parser`, `--reasoning-parser` and the MTP setting from the [vLLM recipe](https://recipes.vllm.ai/Qwen/Qwen3.8-27B)
 - in `litellm-config.yaml`, change `model` of all three names to `hosted_vllm/qwen3.8-27b`
 
-`ipc: host` stays, because the two GPU processes exchange data in the same way. The model is dense, so each token needs more context memory than with Flash-Next and fewer long sessions fit at the same time; check `Maximum concurrency` in the log and lower `--max-model-len` or `--max-num-seqs` if needed. Change `limit.context` in the [OpenCode configuration](connect-ai-assistant.md#opencode) to match.
+`ipc: host` stays, because the two GPU processes exchange data in the same way. The model is dense, so each token needs more context memory than with Flash-Next and fewer long sessions fit at the same time; check `Maximum concurrency` in the log and lower `--max-model-len` or `--max-num-seqs` if needed. Change `limit.context` in the [OpenCode configuration](12-own-server-connect.md#opencode) to match.
 
 ### Fallback: two smaller models
 
@@ -672,7 +675,7 @@ If we get 4 GPUs, but the 4-bit version of Flash-Next does not run on the A100 o
 
 Then use two vLLM services with `device_ids: ["0", "1"]` and `["2", "3"]` and change `api_base` in `litellm-config.yaml`. The names in the API stay the same, so developers do not need to change anything.
 
-Gemma 4 31B in BF16 leaves only about 10 GB for context on two GPUs, enough for a few long sessions at the same time. Start with a lower `--max-model-len` for Gemma, e.g. `32768`, check `Maximum concurrency` in the log, and set `limit.context` of `docs` in the [OpenCode configuration](connect-ai-assistant.md#opencode) to match.
+Gemma 4 31B in BF16 leaves only about 10 GB for context on two GPUs, enough for a few long sessions at the same time. Start with a lower `--max-model-len` for Gemma, e.g. `32768`, check `Maximum concurrency` in the log, and set `limit.context` of `docs` in the [OpenCode configuration](12-own-server-connect.md#opencode) to match.
 
 ## Backup
 
@@ -749,8 +752,8 @@ After that, nothing of the setup remains on the server.
 | `400` with "model not allowed" | `/v1/models` with the key | allow the model for the key with `/key/update`, on the server or through the SSH tunnel (see [Authentication](#authentication)) |
 | `502 Bad Gateway` from Nginx | `docker compose logs litellm` | LiteLLM is not ready yet or has stopped |
 | `404` from Nginx | base URL in the client | the base URL must end with `/v1`; admin endpoints are only reachable through the SSH tunnel |
-| OpenCode: `max_completion_tokens … cannot be greater than max_model_len` | `limit` in `opencode.json` | set `limit.context` and `limit.output` to fit `--max-model-len`, see [Connect an AI Coding Assistant](connect-ai-assistant.md#opencode) |
-| OpenCode: `Authentication Error, No api key passed in.` | `apiKey` in `opencode.json` | switch between `{file:…}` and `{env:…}`, see [Connect an AI Coding Assistant](connect-ai-assistant.md#opencode) |
+| OpenCode: `max_completion_tokens … cannot be greater than max_model_len` | `limit` in `opencode.json` | set `limit.context` and `limit.output` to fit `--max-model-len`, see [Own server connection](12-own-server-connect.md#opencode) |
+| OpenCode: `Authentication Error, No api key passed in.` | `apiKey` in `opencode.json` | switch between `{file:…}` and `{env:…}`, see [Own server connection](12-own-server-connect.md#opencode) |
 | Tools are not called or thinking appears in the answer | flags in `compose.yaml` | check `--tool-call-parser` and `--reasoning-parser` against the current vLLM recipe |
 | A GPU is missing in `nvidia-smi` | | contact the operator, do not reinstall drivers |
 
@@ -765,4 +768,4 @@ As of 17 November 2026.
 - LiteLLM: [vLLM as provider](https://docs.litellm.ai/docs/providers/vllm), [virtual keys](https://docs.litellm.ai/docs/proxy/virtual_keys), [config settings](https://docs.litellm.ai/docs/proxy/config_settings)
 - OpenCode: [configuration](https://opencode.ai/docs/config/)
 - Docker: [install on Ubuntu](https://docs.docker.com/engine/install/ubuntu/), [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), [Docker and firewalls](https://docs.docker.com/engine/network/packet-filtering-firewalls/)
-- Research: [Our resources](../../recherche/AI-coding-setup/8-our-resources.md), [Evaluation](../../recherche/AI-coding-setup/9-evaluation.md)
+- Research: [Our resources](8-our-resources.md), [Evaluation](9-evaluation.md)

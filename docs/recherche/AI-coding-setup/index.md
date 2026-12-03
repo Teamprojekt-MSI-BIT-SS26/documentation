@@ -14,3 +14,5 @@ Research on cheaper alternatives for AI-assisted development in VS Code.
 - [Our resources](8-our-resources.md)
 - [Evaluation](9-evaluation.md)
 - [Setup guide](10-setup-guide.md)
+- [Own server deployment (plan)](11-own-server-deployment.md)
+- [Own server connection (plan)](12-own-server-connect.md)

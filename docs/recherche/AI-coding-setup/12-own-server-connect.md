@@ -1,6 +1,9 @@
-# Connect an AI Coding Assistant
+# Own server connection
 
-This page shows how to connect your AI coding assistant to the AI model on the GPU server. Your code and requests stay on this server and are not sent to an external provider. How the server is set up is described in the [AI Model Deployment guide](ai-model-deployment.md).
+!!! warning "Plan, not implemented"
+    This page describes our own approach for the GPU server: connecting an assistant to our own setup from [Own server deployment](11-own-server-deployment.md) with a personal API key. It was not implemented: the server admin provides the existing Ollama instead, reached through the VPN and an SSH tunnel. How to use it is described in [Use the Ollama Model on the AI Server with Claude Code](../../umsetzung/Deployment/ollama-claude-code.md).
+
+This page shows how to connect your AI coding assistant to the AI model on the GPU server. Your code and requests stay on this server and are not sent to an external provider. How the server is set up is described in the [Own server deployment](11-own-server-deployment.md).
 
 ## What you need
 

@@ -22,3 +22,6 @@ Sammlung der Rechercheergebnisse.
 - [Requirements](AI-coding-setup/7-requirements.md)
 - [Our resources](AI-coding-setup/8-our-resources.md)
 - [Evaluation](AI-coding-setup/9-evaluation.md)
+- [Setup guide](AI-coding-setup/10-setup-guide.md)
+- [Own server deployment (plan)](AI-coding-setup/11-own-server-deployment.md)
+- [Own server connection (plan)](AI-coding-setup/12-own-server-connect.md)
