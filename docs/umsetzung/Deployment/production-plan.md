@@ -5,15 +5,12 @@
 
     An earlier version of this plan used the `docker-compose.yml` of the backend repository with its own nginx, path routing in the host nginx, Debian 13 and staging on the production VM. It is in the Git history of this page.
 
-!!! warning "Backend `master` has moved on"
-    On 2026-11-18, the Moodle support and a separate algorithms API for team generation were merged into `teamable-backend` `master` ([Backend integration](../Backend-Integration/INTEGRATION_EN.md)). The dev VM still runs the spike branch `local-moodle-lti-nrps-import`. Switching the dev stack to `master` is planned. This page is only corrected where it was wrong and will be updated after the switch.
-
 !!! info "What this is about"
-    Production uses the same setup as the dev VM: one Docker Compose project with `gateway`, `web`, `db` and `frontend` behind nginx on the host, which terminates TLS. The differences: the backend talks to the HTWG Moodle, a tagged backend version, backups and stricter settings. Whether production keeps an own Moodle for testing is still open (section 2).
+    Production uses the same setup as the dev VM: one Docker Compose project with `gateway`, `web`, `db`, `algorithms` and `frontend` behind nginx on the host, which terminates TLS. The differences: the backend talks to the HTWG Moodle, a tagged backend version, backups and stricter settings. Whether production keeps an own Moodle for testing is still open (section 2).
 
-    **Not the GPU server:** the backend does **not** run on the GPU cluster of the Institute for Optical Systems, which hosts the AI model (see "AI Model Deployment on the HTWG Server"). On `master`, the backend sends team generation requests to the algorithms API (repository [`algorithms`](https://github.com/Teamprojekt-MSI-BIT-SS26/algorithms)), which can run as an internal service in the same Compose project (section 2). If the backend ever has to call the GPU server, outgoing traffic from the VM to it has to be requested from the RZ.
+    **Not the GPU server:** the backend does **not** run on the GPU cluster of the Institute for Optical Systems, which hosts the AI model (see "AI Model Deployment on the HTWG Server"). On `master`, the backend sends team generation requests to the algorithms API (repository [`algorithms`](https://github.com/Teamprojekt-MSI-BIT-SS26/algorithms)), which runs as the internal service `algorithms` in the same Compose project, as on the dev VM (section 2). If the backend ever has to call the GPU server, outgoing traffic from the VM to it has to be requested from the RZ.
 
-    **Code:** [`teamable-dev-stack`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack), [`teamable-backend`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend), [`teamable-frontend`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-frontend). `<prod-host>` and `<htwg-moodle-url>` are placeholders.
+    **Code:** [`teamable-dev-stack`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack), [`teamable-backend`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend), [`teamable-frontend`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-frontend), [`algorithms`](https://github.com/Teamprojekt-MSI-BIT-SS26/algorithms). `<prod-host>` and `<htwg-moodle-url>` are placeholders.
 
 ---
 
@@ -51,7 +48,7 @@ The gateway does the path routing as on the dev VM ([local setup with Docker](lo
 | Compose file | `docker-compose.yml` of `teamable-dev-stack` | own file without Moodle (section 4.2), if production has no own Moodle |
 | Moodle | own Moodle 4.5 in the stack, test data | HTWG Moodle (4.5.14), operated by the RZ; an own test Moodle is open (section 2) |
 | Host names | two (Teamable, Moodle) | `<prod-host>`, more if production keeps an own Moodle |
-| Backend code | spike branch `local-moodle-lti-nrps-import` | tag on `master` (section 4.1) |
+| Backend code | branch `master` | tag on `master` (section 4.1) |
 | Certificate | RZ, temporarily self-signed | RZ or Let's Encrypt (section 2), never self-signed for users |
 | Reachability | VPN only | open (section 2) |
 | Backups | none | daily, with a copy outside the VM (section 6.2) |
@@ -104,20 +101,11 @@ Processing times at the RZ are long: send the request as soon as section 2 is de
 
 These changes belong in the backend repository (separate PRs). Deploy a **tag** that contains all of them.
 
-**Moodle support on `master`.** Merged on 2026-11-18 (PR #3, branch `moodle-lti-new-final`, migration `0009_moodle_lti`). The spike branch `local-moodle-lti-nrps-import` on the dev VM has a different migration `0009_*`, so switching the dev VM to `master` needs a fresh backend database. Migrations must not be renumbered after the first production deployment.
+**Moodle support on `master`.** Merged on 2026-11-18 (PR #3, branch `moodle-lti-new-final`, migration `0009_moodle_lti`). The dev VM ran the spike branch `local-moodle-lti-nrps-import` until 2026-12-02. Its migration `0009_*` differs from the one on `master`; the switch kept the data by rolling back to `0008` with the old image before checking out `master`. Migrations must not be renumbered after the first production deployment.
 
-**`SECRET_KEY` from the environment.** `src/teamable/settings.py` contains a hard-coded key, used for sessions, CSRF and the sign-up JWTs (`CourseMember.create_jwt_token`). Everyone who knows the repository can forge them. The stack already passes `SECRET_KEY` from `.env`; the backend has to read it. Place the code after the definition of `DEBUG`:
+**`SECRET_KEY` from the environment.** Done (backend PR #4): `src/teamable/settings.py` reads `SECRET_KEY` from the environment and refuses to start without it when `DEBUG` is not `TRUE`. The hard-coded key is gone from the code, but it is still in the Git history and counts as public.
 
-```python
-# src/teamable/settings.py
-SECRET_KEY = os.environ.get("SECRET_KEY") or (
-    "django-insecure-local-only" if DEBUG else None
-)
-if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY must be set when DEBUG is not TRUE")
-```
-
-**Credentials in the repository.** `db.env` contains a Postgres password. Remove it (`git mv db.env db.env.sample`, `db.env` into `.gitignore`). An old UBC API key is no longer in the code on `master`, but still commented out on the spike branch and in the Git history. Both count as public; inform the owner of the UBC API if the key is still valid. The stack does not use `db.env`; production gets its own random password in `.env`.
+**Credentials in the repository.** `db.env` with a Postgres password was replaced by `sample.db.env` (backend PR #4); the password is still in the Git history. An old UBC API key is no longer in the code on `master`, but still commented out on the spike branch and in the Git history. Both count as public; inform the owner of the UBC API if the key is still valid. The stack does not use `db.env`; production gets its own random password in `.env`.
 
 **Secure cookies, switchable.** Session and CSRF cookies are also sent over HTTP. Setting them fixed whenever `DEBUG` is off breaks the local stack with `DEBUG=FALSE` over `http://` (the browser does not send the cookies back, the admin login fails). Proposal:
 
@@ -130,7 +118,7 @@ CSRF_COOKIE_SECURE = SECURE_COOKIES
 
 The local `.env.example` of the stack then gets `SECURE_COOKIES=FALSE`. Afterwards check with `python manage.py check --deploy` (section 5.4).
 
-**`.dockerignore`.** The `Dockerfile` copies `src/` into the image, including `src/lti/config/` with the private key. The stack mounts the folder at runtime, so it does not belong in the image:
+**`.dockerignore`.** The `Dockerfile` copies `src/` into the image, including `src/lti/config/` with the private key. The stack mounts the folder at runtime, so it does not belong in the image. On the dev VM, where the folder belongs to `root`, the build fails without it; there an untracked `.dockerignore` with only `src/lti/config` is used (VM setup, section 7):
 
 ```text
 # .dockerignore
@@ -157,6 +145,7 @@ Depends on the decision about an own Moodle (section 2). Without Moodle in the p
 - remove the services `moodle`, `moodle-db` and `moodle-cron` and their volumes `moodle-db-data` and `moodledata`
 - remove `extra_hosts` from `web`: on the dev VM it sends `MOODLE_HOST` to the host nginx; in production `web` must reach the real HTWG Moodle via DNS
 - keep `extra_hosts` of `frontend` (`TEAMABLE_HOST` → `host-gateway`), so that server-side requests of Next.js reach the host nginx
+- keep `algorithms` with `TEAM_GENERATION_API_KEY` and `ALGORITHMS_SECRET_KEY`
 - default project name `teamable-prod` instead of `teamable-dev`
 
 `.env` selects the file with `COMPOSE_FILE=docker-compose.prod.yml`; then every `docker compose` command uses it without `-f`. Also add `docker-compose.override.yml` to `.gitignore` (VM setup, section 8.1).
@@ -171,7 +160,7 @@ Follow the [VM setup](vm-setup.md) with these differences.
 
 ### 5.1 Prepare the VM (VM setup, sections 1 to 3)
 
-Same steps. Clone the backend at the release tag instead of the spike branch:
+Same steps. Clone backend, frontend and algorithms at the release tag instead of the default branches:
 
 ```bash
 cd /opt/teamable/teamable-dev-stack
@@ -179,6 +168,8 @@ git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend.git
 git -C teamable-backend checkout <tag>
 git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-frontend.git
 git -C teamable-frontend checkout <tag>
+git clone https://github.com/Teamprojekt-MSI-BIT-SS26/algorithms.git
+git -C algorithms checkout <tag or commit>
 ```
 
 ### 5.2 `.env` (VM setup, section 4)
@@ -191,8 +182,10 @@ TEAMABLE_HOST=<prod-host>
 TEAMABLE_URL=https://<prod-host>
 
 DEBUG=FALSE
-SECRET_KEY=<random>            # read by the backend after section 4.1
+SECRET_KEY=<random>
 POSTGRES_PASSWORD=<random>
+TEAM_GENERATION_API_KEY=<random>
+ALGORITHMS_SECRET_KEY=<random>
 ```
 
 No `MOODLE_*` variables. New random values, never the ones of the dev VM.
@@ -202,7 +195,7 @@ No `MOODLE_*` variables. New random values, never the ones of the dev VM.
 - **Certificate:** one certificate from the RZ for `<prod-host>`. A temporary self-signed certificate is acceptable during the setup, but go live only with the real one. Section 8.1 of the VM setup (CA bundle for `web`) is not needed: the HTWG Moodle has a publicly trusted certificate.
 - **Host nginx:** only the Teamable `server` block of `host-nginx.conf` (and the HTTP redirect for `<prod-host>`). Once the real certificate is in place, add HSTS: `add_header Strict-Transport-Security "max-age=31536000" always;`.
 - **LTI:** own key pair on the VM. The RZ registers the tool in the HTWG Moodle with `https://<prod-host>/lti/launch/` (Tool URL and Redirection URI, identical) and `https://<prod-host>/lti/login/` (Initiate login URL). The top-level key of `lti_config_settings.json` is exactly the Platform ID of the HTWG Moodle (`<htwg-moodle-url>`), `client_id` and `deployment_ids` come from the RZ.
-- **Organization** in the Teamable admin: LMS type `MOODLE`, LMS API URL = `<htwg-moodle-url>`.
+- **Organization:** created on the first launch from the HTWG Moodle (LMS type `MOODLE`, LMS API URL = `<htwg-moodle-url>`); nothing to do in the admin.
 
 ### 5.4 Checks (VM setup, sections 8, 13 and 15.1)
 
@@ -229,7 +222,9 @@ Deploy a new tag to the dev VM first, then to production. Create a backup before
 cd /opt/teamable/teamable-dev-stack
 git -C teamable-backend fetch --tags && git -C teamable-backend checkout <new-tag>
 git -C teamable-frontend fetch --tags && git -C teamable-frontend checkout <new-tag>
+git -C algorithms fetch && git -C algorithms checkout <new-tag or commit>
 docker compose up -d --build        # migrations run automatically on start
+docker compose restart gateway      # new container addresses (VM setup, 15.3)
 docker compose logs -f web
 ```
 
@@ -273,7 +268,7 @@ Also keep `.env` and the LTI key pair (`teamable-backend/src/lti/config/`) encry
 
 ### 6.3 Monitoring
 
-- expiry date of the certificate; renewal of an RZ certificate is manual
+- expiry date of the certificate; after a renewal by the RZ, nginx only uses the new files after `sudo systemctl reload nginx` (VM setup, 5.1)
 - free disk space (Docker build cache: `docker system prune`, never with `--volumes`)
 
 ### 6.4 Logs
@@ -306,8 +301,7 @@ Errors that only occur in production. For everything else, see the troubleshooti
 
 | Symptom | Cause / solution |
 |---|---|
-| `RuntimeError: SECRET_KEY must be set` | `SECRET_KEY` missing in `.env` (section 4.1) |
-| `Missing canvas_course_id/canvas_user_id custom claims` | deployed backend has no Moodle support (section 4.1) |
+| `ImproperlyConfigured: SECRET_KEY must be set when DEBUG is not TRUE.` | `SECRET_KEY` missing in `.env` (section 4.1) |
 | `iss … not found in settings` | top-level key of `lti_config_settings.json` is not exactly the Platform ID of the HTWG Moodle |
 | `certs.php`, `token.php` or the import time out | the VM may not reach the HTWG Moodle (outbound firewall, section 3), or `web` still has the `extra_hosts` entry of the dev stack (section 4.2) |
 | Admin login fails without an error, CSRF cookie missing | `SECURE_COOKIES` active, but the page was opened over `http://` |
