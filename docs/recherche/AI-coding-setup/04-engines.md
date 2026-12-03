@@ -1,6 +1,6 @@
 # Engines
 
-This page describes the engines we can use to run a model ourselves. It is only relevant for the operating models [Local](3-operating-models.md#local) and [Own server](3-operating-models.md#own-server).
+This page describes the engines we can use to run a model ourselves. It is only relevant for the operating models [Local](03-operating-models.md#local) and [Own server](03-operating-models.md#own-server).
 
 ## What an engine does
 
@@ -34,7 +34,7 @@ An engine only uses the GPU if it supports the chips of its vendor. Without GPU 
 
 - **Desktop engines** (Ollama, LM Studio, llama.cpp, MLX, Strata) run on laptops and PCs. Engines built for one vendor's chips are faster there, e.g. MLX on Apple Silicon.
 - **Server engines** (vLLM, SGLang) are built for Linux servers with GPUs and serve several users at the same time. A server engine must not be reachable from the internet without protection.
-- The model and its context have to fit into memory, see [Hardware](6-hardware.md).
+- The model and its context have to fit into memory, see [Hardware](06-hardware.md).
 
 Sources: [Ollama](https://docs.ollama.com/gpu), [LM Studio](https://lmstudio.ai/docs/app/system-requirements), [llama.cpp](https://github.com/ggml-org/llama.cpp), [MLX](https://ml-explore.github.io/mlx/build/html/install.html), [Strata](https://github.com/niko1221/strata), [vLLM](https://docs.vllm.ai/en/latest/getting_started/installation/), [SGLang](https://docs.sglang.io).
 
@@ -52,7 +52,7 @@ A model only runs on an engine that supports its architecture and its format. Ne
 | vLLM | Original weights from Hugging Face; quantized formats such as AWQ, GPTQ, FP8 | [Supported models](https://docs.vllm.ai/en/latest/models/supported_models.html) |
 | SGLang | Like vLLM | [SGLang docs](https://docs.sglang.io) |
 
-Popular models and current lists of them are on [Models](5-models.md#popular-models-october-2026).
+Popular models and current lists of them are on [Models](05-models.md#popular-models-october-2026).
 
 ## Engines and tools
 

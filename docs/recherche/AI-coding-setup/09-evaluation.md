@@ -13,7 +13,7 @@
 | – | Gemini CLI | – | Dropped: the free tier was replaced by Antigravity CLI in June 2026. |
 
 - **Quality:** Qwen3.6-35B-A3B is slightly below Claude Sonnet 4.5 from September 2025 ([step 4](#4-comparison-of-the-options)). Our [test](#5-test-task) confirms a noticeable drop compared to Claude Sonnet 5.5: on the small task both were equally good, on the larger task Qwen ignored part of the requirements and opened unprotected endpoints that were not asked for. Its results have to be reviewed carefully.
-- **Laptops:** not suitable for agent mode. In our test, Gemma 4 12B on a MacBook M1 Pro needed 24 minutes for the small task and failed the other two. Local models are at most an addition for short questions in chat ([Our resources](8-our-resources.md#summary)).
+- **Laptops:** not suitable for agent mode. In our test, Gemma 4 12B on a MacBook M1 Pro needed 24 minutes for the small task and failed the other two. Local models are at most an addition for short questions in chat ([Our resources](08-our-resources.md#summary)).
 
 **Next steps:**
 
@@ -33,7 +33,7 @@ Instead of testing every option ourselves, this evaluation is based on published
 
 ## 1. Agent mode needs at least 64K context
 
-Agent mode is a must-have ([requirements](7-requirements.md#requirements-list)). Agents read whole files and keep the history of all steps, so they need a large context. Ollama recommends at least 64K tokens for agents and coding tools. *(Vendor: [Ollama](https://docs.ollama.com/context-length))*
+Agent mode is a must-have ([requirements](07-requirements.md#requirements-list)). Agents read whole files and keep the history of all steps, so they need a large context. Ollama recommends at least 64K tokens for agents and coding tools. *(Vendor: [Ollama](https://docs.ollama.com/context-length))*
 
 A larger context is not automatically better: models use information in the middle of a long context worse. *(Study: [Lost in the Middle](https://arxiv.org/abs/2307.03172))*
 
@@ -61,7 +61,7 @@ Open-weight models recommended by the community for local agentic coding *(Commu
 
 **Reference model: Qwen3.6-35B-A3B.** It is above the threshold, has a context of 262K tokens and is licensed under Apache 2.0 *(Vendor: [model card](https://huggingface.co/Qwen/Qwen3.6-35B-A3B))*. It was chosen over the stronger Qwen3.6-27B for two reasons:
 
-- **Speed:** per token, it reads only its 3B active parameters, the 27B dense model all 27B, so it answers several times faster on the same hardware (see [Active parameters](5-models.md#active-parameters)).
+- **Speed:** per token, it reads only its 3B active parameters, the 27B dense model all 27B, so it answers several times faster on the same hardware (see [Active parameters](05-models.md#active-parameters)).
 - **Availability:** it is offered by GWDG Chat AI and on OpenRouter, so all three options in the [result](#result) can use the same model.
 
 !!! note "Limits of benchmarks"
@@ -69,10 +69,10 @@ Open-weight models recommended by the community for local agentic coding *(Commu
 
 ## 3. Our resources
 
-Whether our laptops and the possible HTWG server can run the reference model is examined in [Our resources](8-our-resources.md):
+Whether our laptops and the possible HTWG server can run the reference model is examined in [Our resources](08-our-resources.md):
 
-- **Laptops:** not suitable for agent mode. The reference model needs about 25 GB with Q4_K_M and 64K context, the laptops have at most 16 GB. On the Macs, small models are at most enough for short questions in chat ([Result for the laptops](8-our-resources.md#result-for-the-laptops)); the [test](#5-test-task) confirms this.
-- **Server:** under the assumption of 2 × A100 40 GB, vLLM runs the reference model in FP8 with 64K context for the whole team ([Result for the server](8-our-resources.md#result-for-the-server)).
+- **Laptops:** not suitable for agent mode. The reference model needs about 25 GB with Q4_K_M and 64K context, the laptops have at most 16 GB. On the Macs, small models are at most enough for short questions in chat ([Result for the laptops](08-our-resources.md#result-for-the-laptops)); the [test](#5-test-task) confirms this.
+- **Server:** under the assumption of 2 × A100 40 GB, vLLM runs the reference model in FP8 with 64K context for the whole team ([Result for the server](08-our-resources.md#result-for-the-server)).
 
 ## 4. Comparison of the options
 
@@ -80,7 +80,7 @@ The current Claude subscription is included as the reference.
 
 | | Claude (current) | HTWG server | GWDG Chat AI | Usage-based API | GitHub Copilot Student |
 |---|---|---|---|---|---|
-| **Operating model** | [Subscription](3-operating-models.md#subscription) | [Own server](3-operating-models.md#own-server) | Service of an academic data centre, free API | [Usage-based API](3-operating-models.md#usage-based-api), e.g. [OpenRouter](https://openrouter.ai/models) | Student offer |
+| **Operating model** | [Subscription](03-operating-models.md#subscription) | [Own server](03-operating-models.md#own-server) | Service of an academic data centre, free API | [Usage-based API](03-operating-models.md#usage-based-api), e.g. [OpenRouter](https://openrouter.ai/models) | Student offer |
 | **Model** | Claude models | Qwen3.6-35B-A3B | Qwen3.6-35B-A3B | Qwen3.6-35B-A3B | chosen automatically |
 | **Quality** | strongest; Anthropic no longer reports SWE-bench Verified | 73.4 % on SWE-bench Verified | as HTWG server | as HTWG server | depends on the chosen model |
 | **Tool** | Claude Code in the terminal or as a VS Code extension | OpenCode in the terminal or Cline in VS Code | OpenCode or Cline | OpenCode or Cline | Copilot in VS Code |
@@ -96,7 +96,7 @@ The current Claude subscription is included as the reference.
 
 **GitHub Copilot Student:** since June 2026, the plan only has 200 AI credits per month and automatic model selection. Students report that the credits were used up after about 10 requests in agent mode; chat then stops until the next month, only autocomplete stays unlimited *(Community: [GitHub discussion](https://github.com/orgs/community/discussions/197557))*. We have not tested this ourselves yet.
 
-**Cost estimate for the usage-based API:** Claude Code stores the sessions locally for 30 days *(Vendor: [Claude Code data usage](https://code.claude.com/docs/en/data-usage.md#data-retention))*, so the usage can be read afterwards with [ccusage](https://github.com/ryoppippi/ccusage). In a session of about 1.8 active hours, Claude Code used about 4.3 million input tokens per hour, over 90 % of them read from the cache, and about 44,000 output tokens per hour. With 5–10 hours of agent mode per week from the [survey](7-requirements.md#survey), i.e. 22–43 hours per month, Qwen3.6-35B-A3B on OpenRouter costs:
+**Cost estimate for the usage-based API:** Claude Code stores the sessions locally for 30 days *(Vendor: [Claude Code data usage](https://code.claude.com/docs/en/data-usage.md#data-retention))*, so the usage can be read afterwards with [ccusage](https://github.com/ryoppippi/ccusage). In a session of about 1.8 active hours, Claude Code used about 4.3 million input tokens per hour, over 90 % of them read from the cache, and about 44,000 output tokens per hour. With 5–10 hours of agent mode per week from the [survey](07-requirements.md#survey), i.e. 22–43 hours per month, Qwen3.6-35B-A3B on OpenRouter costs:
 
 | Provider on OpenRouter | Per active hour | Per person and month |
 |---|---|---|
@@ -116,7 +116,7 @@ With a typical provider, this is about 80–160 $ per month for the 8 team membe
 
 Sources, as of 4 November 2026:
 
-- Claude: [usage limits with Claude Code](https://support.claude.com/en/articles/11145838-using-claude-code-with-your-pro-or-max-plan), [model training](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training), costs see [Requirements](7-requirements.md#costs-and-budget)
+- Claude: [usage limits with Claude Code](https://support.claude.com/en/articles/11145838-using-claude-code-with-your-pro-or-max-plan), [model training](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training), costs see [Requirements](07-requirements.md#costs-and-budget)
 - GWDG Chat AI: [Chat AI](https://docs.hpc.gwdg.de/services/ai-services/chat-ai/index.html), [models](https://docs.hpc.gwdg.de/services/ai-services/chat-ai/models/index.html), [API and limits](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html), [KISSKI LLM service](https://kisski.gwdg.de/en/leistungen/2-02-llm-service/), [data privacy](https://docs.hpc.gwdg.de/services/ai-services/chat-ai/faq/index.html), [data privacy notice](https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy/index.html)
 - Usage-based API: [OpenRouter, Qwen3.6-35B-A3B](https://openrouter.ai/qwen/qwen3.6-35b-a3b), [OpenRouter, zero data retention](https://openrouter.ai/blog/insights/zero-data-retention/), [OpenRouter, in-region routing](https://openrouter.ai/docs/guides/features/sovereign-ai)
 - GitHub Copilot: [plans](https://docs.github.com/en/copilot/concepts/billing/individual-plans), [data residency](https://docs.github.com/en/enterprise-cloud@latest/admin/data-residency/github-copilot-with-data-residency), [students](https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/enable-copilot/set-up-for-students), [changes for students](https://github.com/orgs/community/discussions/189268), training by default: [heise](https://www.heise.de/en/news/Only-with-opt-out-GitHub-will-train-Copilot-models-with-user-data-in-the-future-11226787.html?view=print), [The Register](https://www.theregister.com/2026/03/26/github_ai_training_policy_changes/)
@@ -129,12 +129,12 @@ Sources, as of 4 November 2026:
 | Context of at least 64K tokens | ✓ | ✓ | ✓ | depends on the model |
 | Usable with VS Code or in the terminal | ✓ | ✓ | ✓ | ✓ |
 | Cheaper than the current subscription | ✓ | ✓ | probably, about 10–20 $ per person and month | ✓ |
-| Enough usage for 5–10 hours of agent mode per week | ✓ under our assumptions, see [Our resources](8-our-resources.md#reference-model-on-the-server) | unclear: an agent sends one request per step, the limit is 400 per day | ✓, limited only by costs | – 200 AI credits per month |
+| Enough usage for 5–10 hours of agent mode per week | ✓ under our assumptions, see [Our resources](08-our-resources.md#reference-model-on-the-server) | unclear: an agent sends one request per step, the limit is 400 per day | ✓, limited only by costs | – 200 AI credits per month |
 | Our code is not used for training | ✓ | ✓ | ✓ with settings | ✓ only with opt-out |
 
 ## 5. Test task
 
-Every option solves the same three tasks from the Teamable code. They cover the main uses from the [survey](7-requirements.md#survey): explaining code, debugging and writing code. Claude Code solves them as well, as the reference.
+Every option solves the same three tasks from the Teamable code. They cover the main uses from the [survey](07-requirements.md#survey): explaining code, debugging and writing code. Claude Code solves them as well, as the reference.
 
 | # | Task | Mode | Repository and commit |
 |---|---|---|---|
@@ -189,7 +189,7 @@ Notes on the runs (4 November 2026), Claude Code with Claude Sonnet 5.5:
 - **GWDG, task 3:** The endpoint works and returns the team templates; the agent wrote 6 tests that pass. But it returns `created_at` and `updated_at` instead of the requested `createdAt` and `updatedAt`, and it registered three more endpoints that were not asked for (`teamsets`, `team-templates`, `teams`). As the project sets no permission classes, these allow anyone to create, change and delete data. The agent asked once where the frontend code is; the time includes about one minute until it was answered. It started a subagent to explore the code; the requests of both are counted. No rate limit was hit.
 
 - **Local, task 2:** The fix is the same as Claude's, and the three cases are separate tests. Minor points: one test name does not match its case, and the request is cast with `as any`. The run took 24 minutes instead of 20 seconds: OpenCode compacted the context twice, after the second compaction the agent ran many shell commands in a row, and one step took about 8 minutes. A broken control token (`<|channel>`) appeared once in the output. During the run, 15.25 of 16 GB were used, 11.7 GB of it by the model as wired memory, and macOS used 3.1 GB of swap. LM Studio had loaded the model with its default of 4 parallel slots.
-- **Local, task 1:** Stopped after 25 minutes without an answer. In this time, the agent ran one shell command and read four files; the shell command alone took 12 minutes, one read 8.5 minutes. 14.0 of 16 GB were used, 10.7 GB of it by the model, and macOS used 4.0 GB of swap, so parts of the memory had to be read from the SSD (see [Speed](6-hardware.md#speed)). The swap was already in use from the earlier runs; the Mac was not restarted between the tests.
+- **Local, task 1:** Stopped after 25 minutes without an answer. In this time, the agent ran one shell command and read four files; the shell command alone took 12 minutes, one read 8.5 minutes. 14.0 of 16 GB were used, 10.7 GB of it by the model, and macOS used 4.0 GB of swap, so parts of the memory had to be read from the SSD (see [Speed](06-hardware.md#speed)). The swap was already in use from the earlier runs; the Mac was not restarted between the tests.
 - **Local, task 3:** Stopped after 25 minutes without changing any file. The agent read nine files in six minutes, then the context of 32K was compacted, and the next step took ten minutes without a result. The model was loaded with one parallel slot; 15.5 of 16 GB were used, 13 GB of it by the model, with 2.7 GB of swap. Two earlier attempts are not counted: the first hung at the first step with 4 parallel slots, the second ended after one answer without a tool call while the first was still running in the background.
 
 ## Limits of this evaluation

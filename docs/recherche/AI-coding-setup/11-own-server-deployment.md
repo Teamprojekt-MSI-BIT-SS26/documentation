@@ -7,7 +7,7 @@ This guide sets up an open-weight AI model on the GPU server, so that developers
 
 Model, engine settings and server setup are chosen to fit each other and the A100 GPUs. Settings that cannot be decided in advance are measured with a [benchmark](#9-benchmark-and-tuning). How many GPUs we get is still open; the guide describes the setup with 4 GPUs and a variant with 2 (see [How many GPUs](#how-many-gpus)).
 
-It builds on the research in [Our resources](8-our-resources.md) and the [Evaluation](9-evaluation.md).
+It builds on the research in [Our resources](08-our-resources.md) and the [Evaluation](09-evaluation.md).
 
 ## Overview
 
@@ -140,7 +140,7 @@ The strongest open-weight models, such as Kimi K3, DeepSeek-V4-Pro or GLM-5.3, h
 
 It also fits the hardware well:
 
-- **Fast on the A100:** the speed of answers is limited by how fast the GPUs read the weights from memory. Flash-Next is a mixture-of-experts model with 125B parameters, of which only 6B are active per token. In 4 bits, it reads only a few GB per token, spread across four GPUs. The dense Qwen3.8-27B reads all 27B parameters for every token (see [Active parameters](5-models.md#active-parameters)).
+- **Fast on the A100:** the speed of answers is limited by how fast the GPUs read the weights from memory. Flash-Next is a mixture-of-experts model with 125B parameters, of which only 6B are active per token. In 4 bits, it reads only a few GB per token, spread across four GPUs. The dense Qwen3.8-27B reads all 27B parameters for every token (see [Active parameters](05-models.md#active-parameters)).
 - **Small context memory:** only 12 of its 48 layers store a classic KV cache, so many long agent sessions fit at the same time.
 - **Multi-token prediction (MTP):** the model can propose several tokens at once, which vLLM checks in one step. This makes answers faster without changing them.
 - **One model for all uses:** a separate model for documentation would need GPUs of its own; then only a weaker model would fit for programming. Flash-Next follows instructions well (IFBench 81.3) and is also used for documentation.
@@ -148,7 +148,7 @@ It also fits the hardware well:
 !!! warning "Open points"
     - **Benchmarks** are reported by Qwen and were not reproduced independently.
     - **License:** the model is licensed under `qwen-community-1.0`, not Apache 2.0. Read it before use.
-    - **4-bit version from the community:** Qwen only publishes BF16 and FP8. The 4-bit version used here comes from a single author. Test it with the [test tasks of the evaluation](9-evaluation.md#5-test-task) before the team relies on it. If it does not work, use the [fallback with two models](#fallback-two-smaller-models) (4 GPUs) or the [variant with 2 GPUs](#variant-with-2-gpus).
+    - **4-bit version from the community:** Qwen only publishes BF16 and FP8. The 4-bit version used here comes from a single author. Test it with the [test tasks of the evaluation](09-evaluation.md#5-test-task) before the team relies on it. If it does not work, use the [fallback with two models](#fallback-two-smaller-models) (4 GPUs) or the [variant with 2 GPUs](#variant-with-2-gpus).
 
 ### Memory
 
@@ -502,7 +502,7 @@ Run it with `--max-concurrency` 1, 4 and 8, and compare these variants. Change o
 
 **MTP needs real text:** with `--dataset-name random`, the prompts consist of random tokens, which MTP can hardly predict, so it looks worse than it is. Compare MTP with real prompts instead, e.g. `--dataset-name sharegpt` with the ShareGPT dataset ([vLLM benchmarks](https://docs.vllm.ai/en/latest/contributing/benchmarks/)) or the prompts of the test tasks.
 
-Note the results and the chosen settings on this page. Then check the quality of the answers with the three [test tasks of the evaluation](9-evaluation.md#5-test-task) using `coding-agent`, and compare with GWDG Chat AI and Claude Code from the evaluation. The 4-bit kernels for this model are new, so the author recommends this check on your own hardware.
+Note the results and the chosen settings on this page. Then check the quality of the answers with the three [test tasks of the evaluation](09-evaluation.md#5-test-task) using `coding-agent`, and compare with GWDG Chat AI and Claude Code from the evaluation. The 4-bit kernels for this model are new, so the author recommends this check on your own hardware.
 
 ## Authentication
 
@@ -768,4 +768,4 @@ As of 17 November 2026.
 - LiteLLM: [vLLM as provider](https://docs.litellm.ai/docs/providers/vllm), [virtual keys](https://docs.litellm.ai/docs/proxy/virtual_keys), [config settings](https://docs.litellm.ai/docs/proxy/config_settings)
 - OpenCode: [configuration](https://opencode.ai/docs/config/)
 - Docker: [install on Ubuntu](https://docs.docker.com/engine/install/ubuntu/), [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), [Docker and firewalls](https://docs.docker.com/engine/network/packet-filtering-firewalls/)
-- Research: [Our resources](8-our-resources.md), [Evaluation](9-evaluation.md)
+- Research: [Our resources](08-our-resources.md), [Evaluation](09-evaluation.md)

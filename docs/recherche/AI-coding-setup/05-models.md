@@ -3,7 +3,7 @@
 This page describes what a model needs: memory, context and quantization, what matters for agent mode and where to find models.
 
 !!! note "Not every model runs on every engine"
-    New architectures and quantization formats are not supported by every engine and every chip. See [Engines and models](4-engines.md#engines-and-models).
+    New architectures and quantization formats are not supported by every engine and every chip. See [Engines and models](04-engines.md#engines-and-models).
 
 ## Proprietary and open-weight models
 
@@ -25,7 +25,7 @@ Memory for the model ≈ parameters × bits per parameter ÷ 8
 - Original (16 bits = 2 bytes per parameter): a 30B model needs about 60 GB.
 - Quantized to about 4 bits: the same model needs about 19 GB (see [Quantization](#quantization)).
 
-For a fast answer, the whole model should fit into the memory of the GPU: VRAM on PCs, or the part of the unified memory the GPU may use on Macs (see [Hardware](6-hardware.md#memory)).
+For a fast answer, the whole model should fit into the memory of the GPU: VRAM on PCs, or the part of the unified memory the GPU may use on Macs (see [Hardware](06-hardware.md#memory)).
 
 !!! important "The model is not the only thing in memory"
     **Total memory = model + [context](#context) + operating system and other programs**
@@ -176,7 +176,7 @@ If a model does not fit into VRAM, the engine can keep a part of it in RAM and c
 
 - llama.cpp moves the experts to RAM with `--cpu-moe` or `--n-cpu-moe N` ([llama.cpp server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)).
 - Some engines even read parts of very large models from the SSD, e.g. Strata for DeepSeek. This needs a lot of free disk space and is slower.
-- Macs with unified memory do not split between VRAM and RAM, but the GPU may only use a part of the memory (see [Hardware](6-hardware.md#memory)).
+- Macs with unified memory do not split between VRAM and RAM, but the GPU may only use a part of the memory (see [Hardware](06-hardware.md#memory)).
 - Further reading: [Fiddler](https://arxiv.org/abs/2402.07033) (ICLR 2025) explains why computing the experts on the CPU is faster than copying them to the GPU.
 
 ## Quantization
@@ -632,7 +632,7 @@ Sources: [llama.cpp quantize](https://github.com/ggml-org/llama.cpp/blob/master/
 | **E4B** | Effectively about 4 billion parameters; small models for laptops |
 | **MTP** | Multi-token prediction: predicts several tokens at once to answer faster |
 | **Q4_K_M**, **4bit** | Quantization level, see [Names of the levels](#names-of-the-levels) |
-| **GGUF**, **MLX** | Format of the files, see [Engines and models](4-engines.md#engines-and-models) |
+| **GGUF**, **MLX** | Format of the files, see [Engines and models](04-engines.md#engines-and-models) |
 
 ## Finding models
 
