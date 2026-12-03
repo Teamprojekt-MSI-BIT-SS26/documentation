@@ -1,6 +1,6 @@
 # Setup guide
 
-This guide sets up OpenCode with the reference model Qwen3.6-35B-A3B through GWDG Chat AI, option 2 from the [Evaluation](9-evaluation.md#result). It follows the official GWDG guide for [agentic coding](https://docs.hpc.gwdg.de/services/ai-services/coco-ai/agentic_coding/index.html). If the HTWG server becomes available later, only the address of the API changes.
+This guide sets up OpenCode with the reference model Qwen3.6-35B-A3B through GWDG Chat AI, option 2 from the [Evaluation](09-evaluation.md#result). It follows the official GWDG guide for [agentic coding](https://docs.hpc.gwdg.de/services/ai-services/coco-ai/agentic_coding/index.html). If the HTWG server becomes available later, only the address of the API changes.
 
 ## 1. Account and API key
 
@@ -111,4 +111,4 @@ Closing OpenCode with `Ctrl+C` does not stop a running session: the background s
 
 ## 7. Check
 
-The setup works if OpenCode answers in VS Code with the model `saia/qwen3.6-35b-a3b` and can edit a file in the project. Afterwards, note the setup effort and the result of the test task in the [Evaluation](9-evaluation.md#4-comparison-of-the-options).
+The setup works if OpenCode answers in VS Code with the model `saia/qwen3.6-35b-a3b` and can edit a file in the project. Afterwards, note the setup effort and the result of the test task in the [Evaluation](09-evaluation.md#4-comparison-of-the-options).

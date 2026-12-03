@@ -32,7 +32,7 @@ Terminal tools run in the terminal, next to any editor. They are built for agent
 
 | Tool | Models | Notes |
 |---|---|---|
-| [OpenCode](https://opencode.ai) | Almost any provider and local engines | Each agent can use its own model, see [Hybrid](3-operating-models.md#hybrid). |
+| [OpenCode](https://opencode.ai) | Almost any provider and local engines | Each agent can use its own model, see [Hybrid](03-operating-models.md#hybrid). |
 | [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) | Anthropic models | Other models only through a gateway with an Anthropic-compatible API ([LLM gateway](https://code.claude.com/docs/en/llm-gateway)), e.g. the engine Strata. Also available as a VS Code extension. |
 | [Codex CLI](https://github.com/openai/codex) | OpenAI models | Local models with `codex --oss` through Ollama or LM Studio ([Ollama docs](https://docs.ollama.com/integrations/codex)). |
 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | Google Gemini models | Free with a personal Google account, limited to 1,000 requests per day ([quotas](https://geminicli.com/docs/resources/quota-and-pricing/)). |

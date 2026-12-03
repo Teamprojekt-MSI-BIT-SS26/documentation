@@ -1,10 +1,10 @@
 # Our resources
 
-This page describes the resources available to our team, our laptops and a possible server at HTWG, and checks whether they can run a model for agent mode. It applies the general information on [Models](5-models.md) and [Hardware](6-hardware.md); the laptops were collected in the [survey](7-requirements.md#survey). The [Evaluation](9-evaluation.md) builds on the results.
+This page describes the resources available to our team, our laptops and a possible server at HTWG, and checks whether they can run a model for agent mode. It applies the general information on [Models](05-models.md) and [Hardware](06-hardware.md); the laptops were collected in the [survey](07-requirements.md#survey). The [Evaluation](09-evaluation.md) builds on the results.
 
 ## Reference model
 
-As the reference for agent mode, we use **Qwen3.6-35B-A3B** (selected in [Evaluation, step 2](9-evaluation.md#2-a-capable-model)). According to its [model card](https://huggingface.co/Qwen/Qwen3.6-35B-A3B), it has 35B parameters, 3B of them active per token, reaches 73.4 % on SWE-bench Verified, supports a context of 262K tokens and is licensed under Apache 2.0.
+As the reference for agent mode, we use **Qwen3.6-35B-A3B** (selected in [Evaluation, step 2](09-evaluation.md#2-a-capable-model)). According to its [model card](https://huggingface.co/Qwen/Qwen3.6-35B-A3B), it has 35B parameters, 3B of them active per token, reaches 73.4 % on SWE-bench Verified, supports a context of 262K tokens and is licensed under Apache 2.0.
 
 | Part | Memory | Source |
 |---|---|---|
@@ -13,7 +13,7 @@ As the reference for agent mode, we use **Qwen3.6-35B-A3B** (selected in [Evalua
 | Model, original weights in BF16 | 72 GB | [Ollama](https://ollama.com/library/qwen3.6/tags) |
 | Context of 64K tokens, 16 bits, per user | about 1.3 GB | Calculation, see below |
 
-The context needs little memory, because only 10 of the 40 layers of this model use full attention ([model card](https://huggingface.co/Qwen/Qwen3.6-35B-A3B)): 2 × 10 layers × 2 KV heads × 256 × 2 bytes ≈ 20 KB per token, so 64K tokens need about 1.3 GB. *(Calculation from the [model configuration](https://huggingface.co/Qwen/Qwen3.6-35B-A3B/blob/main/config.json), method see [Context](5-models.md#memory-for-the-context))*
+The context needs little memory, because only 10 of the 40 layers of this model use full attention ([model card](https://huggingface.co/Qwen/Qwen3.6-35B-A3B)): 2 × 10 layers × 2 KV heads × 256 × 2 bytes ≈ 20 KB per token, so 64K tokens need about 1.3 GB. *(Calculation from the [model configuration](https://huggingface.co/Qwen/Qwen3.6-35B-A3B/blob/main/config.json), method see [Context](05-models.md#memory-for-the-context))*
 
 **Needed for agent mode: about 25 GB with Q4_K_M and 64K context, plus the operating system and other programs.**
 
@@ -32,7 +32,7 @@ The context needs little memory, because only 10 of the 40 layers of this model 
 
 ### What fits
 
-Total memory = model + context + operating system and other programs (see [Parameters and memory](5-models.md#parameters-and-memory)). The sizes are those of the Q4_K_M versions in the Ollama library ([Qwen3.5](https://ollama.com/library/qwen3.5/tags), [Gemma 4](https://ollama.com/library/gemma4/tags), [Qwen3.6](https://ollama.com/library/qwen3.6/tags)).
+Total memory = model + context + operating system and other programs (see [Parameters and memory](05-models.md#parameters-and-memory)). The sizes are those of the Q4_K_M versions in the Ollama library ([Qwen3.5](https://ollama.com/library/qwen3.5/tags), [Gemma 4](https://ollama.com/library/gemma4/tags), [Qwen3.6](https://ollama.com/library/qwen3.6/tags)).
 
 | Model (Q4_K_M) | Size | Mac 16 GB | Windows 16 GB | Windows 8 GB |
 |---|---|---|---|---|
@@ -43,14 +43,14 @@ Total memory = model + context + operating system and other programs (see [Param
 | Qwen3.5 27B, Gemma 4 26B | 17–18 GB | – | – | – |
 | **Qwen3.6-35B-A3B (reference model)** | 23 GB | – | – | – |
 
-- **The reference model does not fit on any laptop.** It needs about 25 GB, the laptops have at most 16 GB in total. [Offloading](5-models.md#offloading) does not help, because RAM and VRAM together still have to hold the whole model.
-- **Even the smallest suitable model does not fit.** The smallest model above the threshold from [Evaluation, step 2](9-evaluation.md#2-a-capable-model) is Qwen3.6-27B (77.2 % on SWE-bench Verified, [model card](https://huggingface.co/Qwen/Qwen3.6-27B)). With Q4_K_M it needs 17 GB ([Ollama](https://ollama.com/library/qwen3.6/tags)) plus context, more than the laptops have. Devstral Small 2 (24B, 15 GB), slightly below the threshold, does not fit into the about 12 GB the GPU can use on our Macs either ([Ollama](https://ollama.com/library/devstral-small-2/tags)). The result therefore does not depend on the choice of the reference model.
+- **The reference model does not fit on any laptop.** It needs about 25 GB, the laptops have at most 16 GB in total. [Offloading](05-models.md#offloading) does not help, because RAM and VRAM together still have to hold the whole model.
+- **Even the smallest suitable model does not fit.** The smallest model above the threshold from [Evaluation, step 2](09-evaluation.md#2-a-capable-model) is Qwen3.6-27B (77.2 % on SWE-bench Verified, [model card](https://huggingface.co/Qwen/Qwen3.6-27B)). With Q4_K_M it needs 17 GB ([Ollama](https://ollama.com/library/qwen3.6/tags)) plus context, more than the laptops have. Devstral Small 2 (24B, 15 GB), slightly below the threshold, does not fit into the about 12 GB the GPU can use on our Macs either ([Ollama](https://ollama.com/library/devstral-small-2/tags)). The result therefore does not depend on the choice of the reference model.
 - **The models that fit are not proven to be good enough.** For Qwen3.5 4B and 9B and Gemma 4 E4B and 12B, the developers report no SWE-bench Verified value ([Qwen3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B), [Gemma 4 12B](https://huggingface.co/google/gemma-4-12b-it)). The community recommends models of this size for autocomplete and chat, but not for agentic coding, mainly because their tool calling is unreliable *(Community: [InsiderLLM](https://insiderllm.com/guides/best-local-coding-models-2026/))*.
-- **Little room for context.** With a model of about 7 GB, there is room for a context of a few GB, enough for questions and explanations, but not for an agent with a large context (see [Context](5-models.md#how-much-context-for-what)).
+- **Little room for context.** With a model of about 7 GB, there is room for a context of a few GB, enough for questions and explanations, but not for an agent with a large context (see [Context](05-models.md#how-much-context-for-what)).
 
 ### Expected speed
 
-Upper limits with the rule of thumb from [Hardware](6-hardware.md#example), for a model of 6.6 GB (e.g. Qwen3.5 9B):
+Upper limits with the rule of thumb from [Hardware](06-hardware.md#example), for a model of 6.6 GB (e.g. Qwen3.5 9B):
 
 | Device | Tokens per second (upper limit) |
 |---|---|
@@ -79,7 +79,7 @@ To check these estimates, we ran a short test on a laptop:
 What the test shows:
 
 - **Memory gets tight even with small models.** In all four tests, macOS used swap, i.e. moved parts of the memory to the SSD, with only Docker (3.5 GB) running besides the model. Whether the model itself caused the swap is unclear, but memory was tight. In daily work, the IDE and browser need memory as well.
-- **The 9B model was very slow.** It took more than ten times as long as the 4B model. Possible reasons are swap, because the SSD is much slower than memory (see [Speed](6-hardware.md#speed)), and the full context described below.
+- **The 9B model was very slow.** It took more than ten times as long as the 4B model. Possible reasons are swap, because the SSD is much slower than memory (see [Speed](06-hardware.md#speed)), and the full context described below.
 - **32K context is not enough for an agent.** With the 9B model, the context ran full and the engine cut out its middle several times. The model lost parts of the task and the result became overengineered. This supports the requirement of at least 64K tokens and matches [Lost in the Middle](https://arxiv.org/abs/2307.03172).
 - **Small tasks can work locally.** Qwen3.5 4B and Gemma 4 E4B delivered usable results within about two minutes, Gemma 4 12B a good result within about five minutes.
 
@@ -88,8 +88,8 @@ The test ran only on the M1 Pro, the fastest of our laptops. On the M1 and the W
 ### Result for the laptops
 
 - **Agent mode: not possible.** Neither the reference model nor the smallest suitable model fits; for the models that fit, there is no evidence that they are good enough, and their context is too small.
-- **Short questions in chat: possible on the Macs.** Small models such as Qwen3.5 4B, Gemma 4 E4B or Gemma 4 12B answer simple questions with a limited context. MLX versions are usually faster on Macs (see [Engines and models](4-engines.md#engines-and-models)).
-- **Agent mode with a small model: confirmed as unusable.** In the [test tasks of the evaluation](9-evaluation.md#5-test-task), Gemma 4 12B with OpenCode needed 24 minutes for a small bug fix and did not finish the other two tasks within 25 minutes each. Single steps took up to 12 minutes, because memory and swap ran full.
+- **Short questions in chat: possible on the Macs.** Small models such as Qwen3.5 4B, Gemma 4 E4B or Gemma 4 12B answer simple questions with a limited context. MLX versions are usually faster on Macs (see [Engines and models](04-engines.md#engines-and-models)).
+- **Agent mode with a small model: confirmed as unusable.** In the [test tasks of the evaluation](09-evaluation.md#5-test-task), Gemma 4 12B with OpenCode needed 24 minutes for a small bug fix and did not finish the other two tasks within 25 minutes each. Single steps took up to 12 minutes, because memory and swap ran full.
 - **Windows laptop with 16 GB:** at most small models for simple questions; slow.
 - **Windows laptop with 8 GB:** local models are not recommended.
 
@@ -116,7 +116,7 @@ What exactly is installed today and what we could use is not confirmed. **We ass
 
 *(Calculation from the [reference model](#reference-model))* The engine itself also needs some memory, so the free memory is smaller in practice.
 
-**Speed:** per token, only the 3B active parameters are read, about 3 GB in FP8. With the rule of thumb from [Hardware](6-hardware.md#speed), the upper limit is several hundred tokens per second (1,500 GB/s ÷ 3 GB ≈ 500), compared to about 10 on a MacBook M1 with a much smaller model.
+**Speed:** per token, only the 3B active parameters are read, about 3 GB in FP8. With the rule of thumb from [Hardware](06-hardware.md#speed), the upper limit is several hundred tokens per second (1,500 GB/s ÷ 3 GB ≈ 500), compared to about 10 on a MacBook M1 with a much smaller model.
 
 ### Still to be clarified with IOS
 
@@ -133,7 +133,7 @@ Under our assumption of 2 × A100 40 GB, the server can run the reference model 
 
 | Resource | Agent mode | Short questions in chat |
 |---|---|---|
-| MacBooks, 16 GB | – (confirmed in the [test](9-evaluation.md#5-test-task)) | ✓ with small models |
+| MacBooks, 16 GB | – (confirmed in the [test](09-evaluation.md#5-test-task)) | ✓ with small models |
 | Windows laptop, 16 GB | – | at most, slow |
 | Windows laptop, 8 GB | – | – |
 | HTWG server, 2 × A100 40 GB (assumed) | ✓ with the reference model in FP8 | ✓ |

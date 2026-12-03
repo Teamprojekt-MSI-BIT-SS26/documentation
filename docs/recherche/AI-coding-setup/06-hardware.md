@@ -3,7 +3,7 @@
 This page explains which hardware properties matter when we run a model ourselves.
 
 !!! note "Hardware and engine belong together"
-    Engines are often optimized for the chips of one vendor, e.g. MLX for Apple Silicon. Which engine runs on which hardware is described under [Engines and hardware](4-engines.md#engines-and-hardware).
+    Engines are often optimized for the chips of one vendor, e.g. MLX for Apple Silicon. Which engine runs on which hardware is described under [Engines and hardware](04-engines.md#engines-and-hardware).
 
 ## Memory
 
@@ -14,11 +14,11 @@ A model has to be loaded completely into memory before it can answer. Where it i
 | **RAM** | Main memory of the computer, used by the CPU | A model can run on the CPU from RAM without a graphics card. This works, but is slow. |
 | **VRAM** | Memory on the graphics card, used by the GPU | Fast. The model should fit completely into VRAM; typical cards have 8–24 GB. |
 | **Unified memory** | On Macs with Apple Silicon, CPU and GPU share one memory | A large part of the RAM can be used by the GPU. By default macOS does not give the whole memory to the GPU, so some of it stays reserved for the system. |
-| **SSD** | Storage for files, including the model files | Slowest. Models are loaded from here into memory, and model files need a lot of free space. Some engines read parts of very large mixture-of-experts models directly from the SSD while answering, e.g. Strata for DeepSeek. This works, but is much slower than RAM (see [Offloading](5-models.md#offloading)). |
+| **SSD** | Storage for files, including the model files | Slowest. Models are loaded from here into memory, and model files need a lot of free space. Some engines read parts of very large mixture-of-experts models directly from the SSD while answering, e.g. Strata for DeepSeek. This works, but is much slower than RAM (see [Offloading](05-models.md#offloading)). |
 
 The operating system and other programs such as the IDE, the browser and Docker need memory at the same time.
 
-How much memory a model needs, including its context, and how a model can be split between VRAM and RAM is described on Models: [Parameters and memory](5-models.md#parameters-and-memory), [Context](5-models.md#context) and [Offloading](5-models.md#offloading).
+How much memory a model needs, including its context, and how a model can be split between VRAM and RAM is described on Models: [Parameters and memory](05-models.md#parameters-and-memory), [Context](05-models.md#context) and [Offloading](05-models.md#offloading).
 
 ## Speed
 
@@ -43,4 +43,4 @@ Sources: [Apple M1](https://en.wikipedia.org/wiki/Apple_M1), [Apple M1 Pro](http
 
 Real values are lower, because other work is added. The comparison still shows the order of magnitude: reading from the SSD is far too slow for working with an agent, a graphics card is much faster than RAM.
 
-For models with experts, only the active parameters are read per token. A 30B-A3B model with Q4_K_M reads only about 2 GB per token and is therefore about twice as fast as the 8B model in this example, if it fits into memory (see [Active parameters](5-models.md#active-parameters)).
+For models with experts, only the active parameters are read per token. A 30B-A3B model with Q4_K_M reads only about 2 GB per token and is therefore about twice as fast as the 8B model in this example, if it fits into memory (see [Active parameters](05-models.md#active-parameters)).

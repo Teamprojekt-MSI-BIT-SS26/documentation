@@ -55,7 +55,7 @@ There are three kinds of tools:
 
 Some terminal tools also come with a VS Code extension, for example Claude Code. Tools also differ in which models they accept: OpenCode, Cline and Kilo Code can connect to almost any provider or local engine, while Claude Code is built for Anthropic's models.
 
-The tools and their differences are described on [Tools](2-tools.md).
+The tools and their differences are described on [Tools](02-tools.md).
 
 ## 2. Operating model
 
@@ -66,7 +66,7 @@ The operating model decides where the model runs:
 - **Usage-based API:** we pay for what we use, usually per token, through an API; the provider runs the model.
 - **Subscription:** a fixed monthly price per person; the provider runs the model.
 
-Advantages, disadvantages and combinations are described on [Operating models](3-operating-models.md).
+Advantages, disadvantages and combinations are described on [Operating models](03-operating-models.md).
 
 ## 3. Engine
 
@@ -78,7 +78,7 @@ An engine loads a model into memory, runs it and offers it through an API on `lo
 | **Command line and background service** | [Ollama](https://ollama.com), [llama.cpp](https://github.com/ggml-org/llama.cpp), [MLX](https://github.com/ml-explore/mlx) (mainly Apple Silicon) |
 | **Servers for several users** | [vLLM](https://docs.vllm.ai), [SGLang](https://docs.sglang.io) |
 
-The engines and when to use which are described on [Engines](4-engines.md).
+The engines and when to use which are described on [Engines](04-engines.md).
 
 ## 4. Model
 
@@ -93,7 +93,7 @@ Properties that matter:
 - **Context window:** Agents read whole files and need a large context. A large context also needs additional memory.
 - **Licence:** Open-weight models come with different licences, e.g. Apache 2.0, MIT or their own.
 
-Models, their variants and quantization are described on [Models](5-models.md).
+Models, their variants and quantization are described on [Models](05-models.md).
 
 ## 5. Hardware
 
@@ -104,8 +104,8 @@ The hardware limits which models fit into memory and how fast they answer. It on
 - **Unified memory:** On Macs with Apple Silicon, CPU and GPU share the same memory, so a large part of the RAM can be used like VRAM.
 - **Memory bandwidth:** how fast data can be read from memory. It mainly decides how fast a model answers.
 
-How much memory a model needs is described under [Quantization](5-models.md#quantization), the hardware in more detail on [Hardware](6-hardware.md).
+How much memory a model needs is described under [Quantization](05-models.md#quantization), the hardware in more detail on [Hardware](06-hardware.md).
 
 ## Requirements
 
-Which of these options fit us depends on what the team needs: the mode we mainly use, how intensively we use AI, how often we hit limits and which hardware we have. The decisions and the survey are described on [Requirements](7-requirements.md).
+Which of these options fit us depends on what the team needs: the mode we mainly use, how intensively we use AI, how often we hit limits and which hardware we have. The decisions and the survey are described on [Requirements](07-requirements.md).

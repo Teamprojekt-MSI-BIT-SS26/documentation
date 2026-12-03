@@ -6,7 +6,7 @@ The operating model decides where the model runs, who pays for it and which part
 
 The model runs on our own laptops: each team member runs it on their own machine with an engine such as [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), [llama.cpp](https://github.com/ggml-org/llama.cpp), [MLX](https://github.com/ml-explore/mlx) or [Strata](https://github.com/niko1221/strata).
 
-The model has to fit into the memory of the laptop (see [Models](5-models.md)), and the tool connects to the engine on `localhost`.
+The model has to fit into the memory of the laptop (see [Models](05-models.md)), and the tool connects to the engine on `localhost`.
 
 - **Pro:** no running costs; works offline; code never leaves the laptop.
 - **Contra:** quality and speed are limited by the hardware; agent mode needs large models with a large context and a lot of memory; each person sets up and maintains their own installation.
