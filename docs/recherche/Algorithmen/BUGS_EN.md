@@ -2,23 +2,25 @@
 
 !!! note "Code references"
     Paths such as `algorithms/ai/priority_algorithm/scoring.py:38-50` refer to the **Teamable-Analytics/algorithms** repository (snapshot: commit `e731bd7`).
+    Exception: the **Status** sections refer to our repository [Teamprojekt-MSI-BIT-SS26/algorithms](https://github.com/Teamprojekt-MSI-BIT-SS26/algorithms) (branch `75-technical-task-51-fix-algorithm-bugs-5-6-and-8`).
 
 Found by reading the code, not by running it. As of: 2026-10-20.
+Updated on 2026-12-11 (TT 5.1): status column added; bugs 5, 6 and 8 reproduced in a test run and fixed.
 Which paper requirement is affected in each case is listed in [PAPER_UMSETZUNG.md](PAPER_UMSETZUNG.md).
 
 ## Overview
 
-| # | Bug | Consequence | Severity |
-|---|---|---|---|
-| 1 | API and CLI parse every priority as a tokenism priority | Diversity, project and social priorities cause an error | 🔴 high |
-| 2 | Validation removes `priority_type` from the request data | Prevents Bug 1 from being fixed on its own; the type is also missing from the API logs | 🔴 high |
-| 3 | Schema and class of `RequirementPriority` do not match; `criteria` cannot be set anywhere via the API | Project requirement priorities cannot be created; via the API, "one person is enough" always applies | 🔴 high |
-| 4 | The schema of `DiversityPriority` does not allow `max_num_choices` | Concentrating attributes (e.g. time slots) is impossible via the API | 🔴 high |
-| 5 | Enum values are not converted during parsing | Project preferences behave incorrectly | 🟠 medium |
-| 6 | Friend/enemy switches are ignored | The dashboard option from Paper 1 has no effect | 🟠 medium |
-| 7 | Two methods in the validator are defined twice | Two checks never run | 🟠 medium |
-| 8 | In the priority algorithm, the weights only affect the initial solution | Without a matching priority, fulfilled project preferences, for example, are lost again during hill climbing | 🟠 medium |
-| 9 | Missing answers count as a separate category | Diversity values are slightly distorted | 🟡 low |
+| # | Bug | Consequence | Severity | Status |
+|---|---|---|---|---|
+| 1 | API and CLI parse every priority as a tokenism priority | Diversity, project and social priorities cause an error | 🔴 high | ✅ fixed (algorithms PR #1) |
+| 2 | Validation removes `priority_type` from the request data | Prevents Bug 1 from being fixed on its own; the type is also missing from the API logs | 🔴 high | ✅ fixed (algorithms PR #1) |
+| 3 | Schema and class of `RequirementPriority` do not match; `criteria` cannot be set anywhere via the API | Project requirement priorities cannot be created; via the API, "one person is enough" always applies | 🔴 high | ✅ fixed (algorithms PR #1) |
+| 4 | The schema of `DiversityPriority` does not allow `max_num_choices` | Concentrating attributes (e.g. time slots) is impossible via the API | 🔴 high | ✅ fixed (algorithms PR #1) |
+| 5 | Enum values are not converted during parsing | Project preferences behave incorrectly | 🟠 medium | ✅ fixed (TT 5.1) |
+| 6 | Friend/enemy switches are ignored | The dashboard option from Paper 1 has no effect | 🟠 medium | ✅ fixed (TT 5.1) |
+| 7 | Two methods in the validator are defined twice | Two checks never run | 🟠 medium | open (backlog) |
+| 8 | In the priority algorithm, the weights only affect the initial solution | Without a matching priority, fulfilled project preferences, for example, are lost again during hill climbing | 🟠 medium | ✅ fixed (TT 5.1) |
+| 9 | Missing answers count as a separate category | Diversity values are slightly distorted | 🟡 low | open (backlog) |
 
 Bugs 1 to 5 concern the same topic (parsing priorities) and should be fixed together.
 
@@ -88,11 +90,35 @@ Concentrating attributes, e.g. grouping students with shared time slots, is ther
 
 The JSON data contains strings (`"diversify"`, `"exclude"`). The classes, however, compare against enums. For example, `"exclude" == PreferenceDirection.EXCLUDE` evaluates to `False` (`algorithms/ai/priority_algorithm/priority/priority.py:241`). An "exclude" would therefore silently be treated like an "include".
 
+**Status: ✅ fixed (TT 5.1).** Via the API, the error had already disappeared with Bug 1, because the new `parse_json` methods convert the strings into enums. Code that creates a priority directly (e.g. benchmarks or scripts) could still pass strings, though. In a test run, `ProjectPreferencePriority(direction="exclude")` returned a satisfaction of 1.0 instead of 0.0 for a student in their preferred project.
+
+- The `validate()` methods of the priorities now convert `strategy` and `direction` into enums themselves (`_to_enum`, `algorithms/ai/priority_algorithm/priority/priority.py:28`). Unknown values raise a `ValueError`. The same applies to `friend_behaviour` and `enemy_behaviour` in `WeightAlgorithmOptions` (`algorithms/ai/interfaces/algorithm_options.py:75-76`).
+- Found while fixing: if a student had more preferences than `max_project_preferences`, the satisfaction could drop below 0 (above 1 with "exclude"). Now only the first `max_project_preferences` preferences count. In addition, `max_project_preferences` must be greater than 0, otherwise there is a division by zero; the schema rejects 0 (status 400).
+- Tests: `TestPriorityEnumConversion` in `tests/test_api/test_ai/test_priority_algorithm/test_priority/test_priority.py`
+
 ## 6. Friend/enemy switches are ignored 🟠
 
 **Where:** `algorithms/ai/interfaces/algorithm_options.py:69-70`, passed on in `algorithms/ai/priority_algorithm/priority_algorithm.py:149-150` and `algorithms/ai/social_algorithm/social_algorithm.py:272-273`
 
 `friend_behaviour` and `enemy_behaviour` (`enforce`, `invert`, `ignore`) are parsed and passed on, but no algorithm reads them. The dashboard switches from Paper 1 therefore have no effect.
+
+**Status: ✅ fixed (TT 5.1).** Confirmed in a test run: with the sample data (`local_run/sample_data/payload_priority_15_students.json`), `enforce`, `invert` and `ignore` produced exactly the same teams with the social and the priority algorithm.
+
+All algorithms read the relationships from `Student.relationships`. Instead of changing each algorithm, the `AlgorithmRunner` passes them students whose relationships already reflect the switches (`algorithms/ai/relationship_behaviour.py`, called in `algorithms/ai/algorithm_runner.py:59`). According to Paper 1 (3.1.2), the preferences can be considered, inverted or ignored:
+
+| Switch | Friend | Enemy |
+|---|---|---|
+| `enforce` (default) | counts as a friend (same team) | counts as an enemy (different team) |
+| `invert` | counts as an enemy | counts as a friend |
+| `ignore` | does not count | does not count |
+
+- The students from the request are not changed. The algorithm works on copies, and the result contains the original students with the relationships that were sent.
+- With `enforce` for both switches (default), nothing is copied; the behaviour is the same as before.
+- Because this happens in the runner, it applies to the API, the CLI and `local_run`.
+- Result with the sample data (friendships that end up in the same team, out of 8): social algorithm `enforce` 8, `invert` 0, `ignore` 0; priority algorithm 8, 0, 2.
+- Tests: `tests/test_api/test_ai/test_relationship_behaviour.py`
+
+**Limitation of the weight algorithm (not part of Bug 6):** the weight algorithm does not put friends together even with `enforce` and `social_weight: 1` (sample data: 0 of 8). Probable cause: it fills the teams in turn, and for an empty team all students have the same utility. It then takes the next student in the list, so friends who follow each other in the list end up in different teams. For friend/enemy preferences (US 5.2), the priority algorithm should therefore be used; it is the default in the backend.
 
 ## 7. Two methods in the validator are defined twice 🟠
 
@@ -120,6 +146,23 @@ Whether the "attribute exists" check is intended at all is an open question. It 
 
 This is derived from the code and has not yet been confirmed by a test run.
 
+**Status: ✅ fixed (TT 5.1).** Confirmed in a test run: sample data with `priorities: []` and `preference_weight: 1`. The initial solution reaches a preference score of 42 (sum over all students: 3 points for the 1st choice, 2 for the 2nd, 1 for the 3rd), the result after hill climbing only 21 to 29 (three seeds).
+
+When sorting, the priorities still count first. If two team sets have the same priority score, a second score based on the weights now decides (`PriorityAlgorithm._sort_key`, `algorithms/ai/priority_algorithm/priority_algorithm.py:109`). For this, the weights are translated into the priorities that measure the same thing (`weighted_priorities_from_weights`, `algorithms/ai/priority_algorithm/priority_algorithm.py:182`):
+
+| Weight | Measured with |
+|---|---|
+| `preference_weight` | `ProjectPreferencePriority` (`include`) |
+| `requirement_weight` | `RequirementPriority` |
+| `social_weight` | `SocialPreferencePriority`; the maximum number of friends and enemies is taken from the data |
+| `diversity_weight` | `DiversityPriority` for each attribute in `attributes_to_diversify` (`diversify`) and `attributes_to_concentrate` (`concentrate`) |
+
+- The priorities always remain more important than the weights.
+- Weights of 0 (default) add nothing; the behaviour is then the same as before.
+- Result after the fix: preference score 42 for all three seeds.
+- Run time: with `social_weight` and `diversity_weight` (as sent by the backend), 15 students and 1500 rounds take about 20% longer (3.6 s → 4.3 s). The 30-second limit (`MAX_TIME`) still applies.
+- Tests: `TestPriorityAlgorithmWeights` in `tests/test_api/test_ai/test_priority_algorithm/test_priority_algorithm.py`
+
 ## 9. Missing answers count as a separate category 🟡
 
 **Where:** `algorithms/ai/weight_algorithm/utility/diversity_utility.py:45` (intended according to a comment in the code)
@@ -131,5 +174,5 @@ Students without an answer (`-1`) are counted like a separate attribute value. T
 ## Not a Bug, but Noteworthy
 
 - **Robinhood mutation** (`algorithms/ai/priority_algorithm/mutations/robinhood.py:117-151`): If it finds no improvement, it returns the last state it tried instead of the original state. This does not make the result worse, because the best team set is kept anyway. It does cost computing time, though. This mutation is not in the paper and is not active by default.
-- **Score cache** (`algorithms/ai/priority_algorithm/custom_dataclasses.py:43`): `if self.score:` treats a computed score of 0 as "not yet computed". A score of 0 is therefore recomputed every time. The result stays correct; it only costs computing time.
-- **No tests:** There are no tests for `parse_json` and `validate_priority`.
+- **Score cache** (`algorithms/ai/priority_algorithm/custom_dataclasses.py:43`): `if self.score:` treats a computed score of 0 as "not yet computed". A score of 0 is therefore recomputed every time. The result stays correct; it only costs computing time. **Caution:** do not simply change this to `is not None`. `LocalMaxMutation.mutate_one` changes team sets in place instead of copying them, and `test_local_max__improves_team_based_on_priority` relies on a score of 0 being recomputed (tried and reverted in TT 5.1).
+- **Few tests:** Since TT 5.1, there is one test for `parse_json` (project preference with `exclude`); there is still none for `validate_priority`.
