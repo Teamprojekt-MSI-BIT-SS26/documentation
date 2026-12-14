@@ -67,8 +67,7 @@ As admin in Moodle 4.5. Set up locally; at HTWG, the computing centre has to do 
 
 5. **Permissions for lecturers:** Moodle only creates the token on the *Security keys* page if the
    person has `moodle/webservice:createtoken` and `webservice/rest:use` at **system level**.
-   Locally, there is a dedicated system role `teamablews` with both capabilities, assigned to the
-   lecturer under *Site administration → Users → Permissions → Assign system roles*.
+
 
     !!! note "Local state"
         In the local Moodle, all logged-in users (role *Authenticated user*) also have both

@@ -67,9 +67,7 @@ HTWG muss das Rechenzentrum diese Schritte übernehmen.
 
 5. **Rechte für Lehrende:** Moodle erzeugt das Token auf der Seite *Security keys* nur,
    wenn die Person auf **Systemebene** `moodle/webservice:createtoken` und `webservice/rest:use`
-   hat. Lokal gibt es dafür eine eigene Systemrolle `teamablews` mit beiden Rechten, die der
-   Lehrperson unter *Site administration → Users → Permissions → Assign system roles* zugewiesen
-   ist.
+   hat. 
 
     !!! note "Lokaler Stand"
         Im lokalen Moodle haben zusätzlich alle angemeldeten Nutzenden (Rolle *Authenticated
