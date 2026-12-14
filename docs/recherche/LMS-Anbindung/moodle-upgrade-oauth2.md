@@ -47,6 +47,9 @@ Kurz: Für jeden automatischen Weg braucht Teamable entweder ein Web-Service-Tok
 
 ## A. Web Service + Token der Lehrperson (empfohlen)
 
+!!! success "Umgesetzt als lokaler Proof of Concept"
+    Lösungsweg A ist umgesetzt (TT 5.3): Token verschlüsselt speichern, Zugehörigkeit zur Person aus dem LTI-Launch prüfen, `invalidtoken` erkennen. Einrichtung, Ablauf und offene Punkte: [Teams als Gruppen nach Moodle exportieren](../../umsetzung/LMS-Anbindung/MOODLE_GRUPPENEXPORT.md).
+
 **Ablauf**
 
 1. Das RZ legt einen Web Service „Teamable“ an. Darin legt es fest, welche **Funktionen** das Token aufrufen darf, z. B. `core_group_create_groups` (vollständige Liste: [Anfrage an das RZ](moodle-api.md#request-to-the-computing-centre)).
