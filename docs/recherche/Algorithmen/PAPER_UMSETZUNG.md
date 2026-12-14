@@ -22,7 +22,7 @@ Zu allen Einträgen mit ⚠️ oder ❌ steht in [BUGS.md](BUGS.md), was zu tun 
 1. [Projektanforderungen](#1-projektanforderungen)
 2. [Priority-Bewertung](#2-priority-bewertung)
 3. [Tokenism-Funktion](#3-tokenism-funktion)
-4. [Diversitätsmetriken](#4-diversitätsmetriken)
+4. [Diversitätsmetriken](#4-diversitatsmetriken)
 5. [Allgemein](#5-allgemein)
 
 ## Überblick: Wie die Algorithmen zusammenwirken
