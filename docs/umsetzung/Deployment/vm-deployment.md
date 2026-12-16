@@ -117,7 +117,7 @@ The runner needs outgoing HTTPS to `github.com` and `*.actions.githubusercontent
 
 ### 4.2 Repository settings of `teamable-dev-stack`
 
-- **Settings → Actions → General → Approval for running fork pull request workflows from contributors:** *Require approval for all external contributors*. The repository is public; without approval, a pull request from a fork could run a workflow on the runner of the VM.
+- **Settings → Actions → General → Approval for running fork pull request workflows from contributors:** *Require approval for all external contributors*. The repository is public; without approval, a pull request from a fork could run a workflow on the runner of the VM. Done (2026-12-16).
 - **Settings → Branches:** protect `main` (pull request required), as in the other repositories. A merge to `main` is a deployment.
 
 ### 4.3 Token for the trigger workflows
