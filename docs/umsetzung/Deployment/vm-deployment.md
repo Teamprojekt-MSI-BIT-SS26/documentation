@@ -51,6 +51,8 @@ The VM is only reachable via the HTWG VPN, and the RZ firewall only lets SSH in 
 | Cron job on the VM that pulls (`git pull` every few minutes) | Works without GitHub, but nobody sees a failure; there is no log in GitHub and no notification |
 | **Self-hosted runner on the VM** | Only outgoing HTTPS; runs, logs and failures are visible in GitHub; GitHub's own notifications and issues work. Chosen |
 
+GitHub says that self-hosted runners [should almost never be used for public repositories](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners), because anyone can open a pull request from a fork and run code on the runner. `teamable-dev-stack` is public. We keep the runner anyway, because the risk is covered: workflows from forks need approval (section 4.2), and `deploy.yml` only runs code from `main` (section 4.4).
+
 ---
 
 ## 2. What a deployment does
