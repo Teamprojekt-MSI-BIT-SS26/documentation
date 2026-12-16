@@ -1,7 +1,7 @@
 # VM: Deployment
 
 !!! info "What this is about"
-    With one click in GitHub, the [dev instance on the HTWG VM](vm-setup.md) updates itself to the latest commit of `teamable-backend`, `teamable-frontend`, `algorithms` and `teamable-dev-stack`: no one has to log in, pull, rebuild and restart by hand any more. A merge alone does not deploy; whoever wants a newer version on the VM starts a deployment (section 5.1). This page explains how it works, how the team notices a failed deployment, how it is set up once and what to do if a deployment fails.
+    With one click in GitHub, the [dev instance on the HTWG VM](vm-setup.md) updates itself to the latest commit of `teamable-backend`, `teamable-frontend`, `algorithms` and `teamable-dev-stack`: no one has to log in, pull, rebuild and restart by hand any more. A merge alone does not deploy: whoever merges to `master`/`main` starts a deployment afterwards (section 5.1). This page explains how it works, how the team notices a failed deployment, how it is set up once and what to do if a deployment fails.
 
     **Code:** `deploy.sh` and `.github/workflows/deploy.yml` in [`teamable-dev-stack`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack).
 
@@ -11,6 +11,7 @@
 | Failures | open issue with the label [`deployment-failed`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/issues?q=is%3Aissue+label%3Adeployment-failed) in `teamable-dev-stack` |
 | Runner | self-hosted GitHub Actions runner `htwg-vm` on the VM, label `teamable-vm` |
 | Deployed branches | `master` (backend), `main` (frontend, algorithms, dev stack) |
+| Running version | summary of the latest successful run (section 5.1) |
 | Database backups | `/opt/teamable/backups`, the last 10 deployments |
 
 ---
@@ -140,7 +141,9 @@ In `teamable-dev-stack`: **Actions → Deploy to VM → Run workflow**, branch `
 
 ### 5.1 Start a deployment by hand
 
-**Actions → Deploy to VM → Run workflow** in `teamable-dev-stack`. Without *force*, it does nothing if all four checkouts are up to date. With *force*, it rebuilds and restarts anyway, e.g. after a change to `.env`.
+**Team rule:** whoever merges to `master`/`main` in one of the four repositories starts a deployment afterwards, so that the VM always runs the latest version.
+
+**Actions → Deploy to VM → Run workflow** in `teamable-dev-stack`. Everyone with write access to `teamable-dev-stack` can start it, which is the whole team; it does not depend on one person's account or token. Without *force*, it does nothing if all four checkouts are up to date. With *force*, it rebuilds and restarts anyway, e.g. after a change to `.env`.
 
 Or on the VM, with the same checks and rollback:
 
@@ -150,6 +153,8 @@ cd /opt/teamable/teamable-dev-stack
 ```
 
 A deployment from GitHub waits until one by hand has finished, and the other way round.
+
+**Which version runs on the VM:** open the latest successful run in [Actions → Deploy to VM](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml?query=is%3Asuccess). Its summary lists the commit of each of the four repositories after the run. A failed run does not change this: the VM still runs, or runs again after the rollback, the version of the latest successful run, unless the rollback failed too (section 6). Not shown in GitHub: a deployment started with `./deploy.sh` on the VM; its output shows the commits.
 
 ### 5.2 Block deployments
 
