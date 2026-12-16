@@ -1,13 +1,13 @@
-# VM: Automatic deployment
+# VM: Deployment
 
 !!! info "What this is about"
-    After a merge to the default branch of `teamable-backend`, `teamable-frontend`, `algorithms` or `teamable-dev-stack`, the [dev instance on the HTWG VM](vm-setup.md) updates itself: no one has to pull, rebuild and restart by hand any more. This page explains how it works, how the team notices a failed deployment, how it is set up once and what to do if a deployment fails.
+    With one click in GitHub, the [dev instance on the HTWG VM](vm-setup.md) updates itself to the latest commit of `teamable-backend`, `teamable-frontend`, `algorithms` and `teamable-dev-stack`: no one has to log in, pull, rebuild and restart by hand any more. A merge alone does not deploy; whoever wants a newer version on the VM starts a deployment (section 5.1). This page explains how it works, how the team notices a failed deployment, how it is set up once and what to do if a deployment fails.
 
-    **Code:** `deploy.sh` and `.github/workflows/deploy.yml` in [`teamable-dev-stack`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack); a short trigger workflow `.github/workflows/deploy-vm.yml` in each of the three app repositories.
+    **Code:** `deploy.sh` and `.github/workflows/deploy.yml` in [`teamable-dev-stack`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack).
 
 | | |
 |---|---|
-| Runs | [Actions → Deploy to VM](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml) in `teamable-dev-stack` |
+| Start and runs | [Actions → Deploy to VM → Run workflow](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml) in `teamable-dev-stack` |
 | Failures | open issue with the label [`deployment-failed`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/issues?q=is%3Aissue+label%3Adeployment-failed) in `teamable-dev-stack` |
 | Runner | self-hosted GitHub Actions runner `htwg-vm` on the VM, label `teamable-vm` |
 | Deployed branches | `master` (backend), `main` (frontend, algorithms, dev stack) |
@@ -20,8 +20,7 @@
 ```mermaid
 flowchart LR
     subgraph GH["GitHub"]
-        APP["merge to master/main in<br/>backend, frontend or algorithms"] -->|"trigger workflow<br/>VM_DEPLOY_TOKEN"| WF
-        STK["merge to main in<br/>teamable-dev-stack"] --> WF
+        USR["Run workflow<br/>(by hand)"] --> WF
         WF["workflow Deploy to VM<br/>(teamable-dev-stack)"]
         WF -->|"on failure"| ISS["issue deployment-failed"]
     end
@@ -33,12 +32,16 @@ flowchart LR
     RUN -->|"HTTPS, outgoing only:<br/>polls for jobs"| WF
 ```
 
-1. A merge to the default branch of an app repository runs its trigger workflow `Deploy to VM`. It starts the workflow `Deploy to VM` in `teamable-dev-stack` with a token that may do nothing else. A merge to `main` of `teamable-dev-stack` starts the workflow directly.
+1. Someone starts the workflow `Deploy to VM` in `teamable-dev-stack` by hand (section 5.1).
 2. The job runs on the **self-hosted runner on the VM**. The runner is a service on the VM that asks GitHub for jobs over outgoing HTTPS; GitHub never connects to the VM.
 3. The job runs `deploy.sh`, which updates all four checkouts in `/opt/teamable/teamable-dev-stack` to the latest commit and switches to the new version only if it builds and becomes healthy (section 2).
 4. If the job fails, an issue opens in `teamable-dev-stack` (section 3).
 
-Every deployment takes the latest commit of **all four** repositories, no matter which one triggered it. So the deployments are serialized (one at a time), and if several merges happen while one runs, only the newest waiting one runs afterwards; GitHub cancels the others, which is expected and shows as "cancelled", not as a failure.
+Every deployment takes the latest commit of **all four** repositories, so one run brings all merges since the last deployment to the VM. The deployments are serialized (one at a time); if several runs are started while one runs, only the newest waiting one runs afterwards. GitHub cancels the others, which is expected and shows as "cancelled", not as a failure.
+
+### Why by hand
+
+A deployment after every merge was the first plan. For merges in the app repositories, it would need a personal access token in each of them, to start the workflow in `teamable-dev-stack`: the token is bound to the account of one person and has to be renewed regularly. Started by hand, no such token is needed, and putting a newer version on the VM is a conscious decision, the same for all four repositories.
 
 ### Why a runner on the VM
 
@@ -51,7 +54,7 @@ The VM is only reachable via the HTWG VPN, and the RZ firewall only lets SSH in 
 | Cron job on the VM that pulls (`git pull` every few minutes) | Works without GitHub, but nobody sees a failure; there is no log in GitHub and no notification |
 | **Self-hosted runner on the VM** | Only outgoing HTTPS; runs, logs and failures are visible in GitHub; GitHub's own notifications and issues work. Chosen |
 
-GitHub says that self-hosted runners [should almost never be used for public repositories](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners), because anyone can open a pull request from a fork and run code on the runner. `teamable-dev-stack` is public. We keep the runner anyway, because the risk is covered: workflows from forks need approval (section 4.2), and `deploy.yml` only runs code from `main` (section 4.4).
+GitHub says that self-hosted runners [should almost never be used for public repositories](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners), because anyone can open a pull request from a fork and run code on the runner. `teamable-dev-stack` is public. We keep the runner anyway, because the risk is covered: workflows from forks need approval (section 4.2), and `deploy.yml` only runs code from `main` (section 4.3).
 
 ---
 
@@ -81,7 +84,6 @@ GitHub says that self-hosted runners [should almost never be used for public rep
 - **Issue:** a failed deployment opens the issue "Deployment to the VM failed" with the label `deployment-failed` in `teamable-dev-stack`, with a link to the run. Further failures add a comment to the same issue; the next successful deployment closes it. Everyone who watches `teamable-dev-stack` (**Watch → All Activity**, or **Custom → Issues**) gets an email. Watch the repository once, everyone in the team.
 - **Run:** the run in [Actions → Deploy to VM](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml) is red. Its summary shows which commits were deployed and whether it rolled back; the log shows the cause, with `::error::` lines at the top of the run page.
 - **Badge:** the README of `teamable-dev-stack` shows the status of the last run.
-- **Trigger failed:** if the trigger workflow in an app repository fails (e.g. token expired, section 4.3), the person who merged gets GitHub's usual email about a failed workflow, and the merge commit shows a red cross.
 
 A **cancelled** run is not a failure (section 1). If the runner is offline, the jobs wait in the queue as "Queued" and fail after 24 hours; check the runner (section 6).
 
@@ -91,11 +93,11 @@ Before a Sprint Review, check that the last run is green and no `deployment-fail
 
 ## 4. One-time setup
 
-Needs admin rights on the four repositories (for the token: an organization owner) and SSH access to the VM. The [VM setup](vm-setup.md) must be complete, and the stack must run.
+Needs admin rights on `teamable-dev-stack` and SSH access to the VM. The [VM setup](vm-setup.md) must be complete, and the stack must run.
 
 ### 4.1 Runner on the VM
 
-The runner runs as the same user that owns `/opt/teamable` and is in the group `docker` ([VM setup, section 2](vm-setup.md#2-install-docker)). Membership in `docker` means root rights on the VM; that is why the runner is only registered for `teamable-dev-stack` and the workflow only runs code from `main` (section 4.4).
+The runner runs as the same user that owns `/opt/teamable` and is in the group `docker` ([VM setup, section 2](vm-setup.md#2-install-docker)). Membership in `docker` means root rights on the VM; that is why the runner is only registered for `teamable-dev-stack` and the workflow only runs code from `main` (section 4.3).
 
 In GitHub: `teamable-dev-stack` → **Settings → Actions → Runners → New self-hosted runner**, Linux, x64. The page shows the commands to download the runner, with the current version and a registration token that is valid for one hour. On the VM:
 
@@ -120,38 +122,17 @@ The runner needs outgoing HTTPS to `github.com` and `*.actions.githubusercontent
 ### 4.2 Repository settings of `teamable-dev-stack`
 
 - **Settings → Actions → General → Approval for running fork pull request workflows from contributors:** *Require approval for all external contributors*. The repository is public; without approval, a pull request from a fork could run a workflow on the runner of the VM. Done (2026-12-16).
-- **Settings → Branches:** protect `main` (pull request required), as in the other repositories. A merge to `main` is a deployment.
+- **Settings → Branches:** protect `main` (pull request required), as in the other repositories. The next deployment runs what is on `main`.
 
-### 4.3 Token for the trigger workflows
+### 4.3 Workflow
 
-The trigger workflows in the app repositories need a token to start the workflow in `teamable-dev-stack`. It may only do that:
+Already in `teamable-dev-stack`: `.github/workflows/deploy.yml`, started by hand only (`workflow_dispatch`). The app repositories need no workflow and no secret for the deployment.
 
-1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**
-2. Name: `vm-deploy-trigger`. **Resource owner:** `Teamprojekt-MSI-BIT-SS26` (the organization; if it asks, an owner approves the token). **Expiration:** end of the semester.
-3. **Repository access:** *Only select repositories* → `teamable-dev-stack`.
-4. **Permissions → Repository permissions → Actions:** *Read and write*. Nothing else (Metadata: read is added automatically).
-5. Store it as an organization secret: organization → **Settings → Secrets and variables → Actions → New organization secret**, name `VM_DEPLOY_TOKEN`, **Repository access:** *Selected repositories* → `teamable-backend`, `teamable-frontend`, `algorithms`. Without organization rights: the same secret in each of the three repositories (**Settings → Secrets and variables → Actions**).
+`deploy.yml` has no `push` or `pull_request` trigger, and no `pull_request` trigger may be added: the runner on the VM must only run code that is on `main`.
 
-The token is never written to a repository. With it, someone can only start, rerun or cancel workflows of `teamable-dev-stack`, not change code. Secrets are not passed to workflows from forks.
+### 4.4 First run
 
-**Renewal:** when the token expires, the trigger workflows fail (section 3). Create a new token as above and replace the value of `VM_DEPLOY_TOKEN`; then start a deployment by hand (section 5.1).
-
-### 4.4 Workflows
-
-Already in the repositories:
-
-| Repository | File | Trigger |
-|---|---|---|
-| `teamable-dev-stack` | `.github/workflows/deploy.yml` | merge to `main`, start by a trigger workflow or by hand |
-| `teamable-backend` | `.github/workflows/deploy-vm.yml` | merge to `master` |
-| `teamable-frontend` | `.github/workflows/deploy-vm.yml` | merge to `main` |
-| `algorithms` | `.github/workflows/deploy-vm.yml` | merge to `main` |
-
-`deploy.yml` has no `pull_request` trigger, and none may be added: the runner on the VM must only run code that is on `main`.
-
-### 4.5 First run
-
-In `teamable-dev-stack`: **Actions → Deploy to VM → Run workflow**, branch `main`, tick *force*. The run builds and restarts the stack once and must be green. Then merge a small change in an app repository and check that a run starts by itself.
+In `teamable-dev-stack`: **Actions → Deploy to VM → Run workflow**, branch `main`, tick *force*. The run builds and restarts the stack once and must be green.
 
 ---
 
@@ -170,13 +151,13 @@ cd /opt/teamable/teamable-dev-stack
 
 A deployment from GitHub waits until one by hand has finished, and the other way round.
 
-### 5.2 Pause automatic deployments
+### 5.2 Block deployments
 
-**Actions → Deploy to VM → ⋯ → Disable workflow** in `teamable-dev-stack`. Merges then do not change the VM; the trigger workflows in the app repositories still run and stay green. **Enable workflow** turns it back on; then start a deployment by hand to catch up.
+**Actions → Deploy to VM → ⋯ → Disable workflow** in `teamable-dev-stack`. Then no one can start a deployment from GitHub, e.g. while someone tests a branch on the VM (5.3). **Enable workflow** turns it back on.
 
 ### 5.3 Test a branch on the VM
 
-Pause the deployments first (5.2). Otherwise every deployment fails with "`<repo>` is on `<branch>`, not on `master`/`main`", until the checkout is back on its branch:
+Block the deployments first (5.2). Otherwise every deployment fails with "`<repo>` is on `<branch>`, not on `master`/`main`", until the checkout is back on its branch:
 
 ```bash
 cd /opt/teamable/teamable-dev-stack
@@ -186,7 +167,7 @@ docker compose up -d --build web && docker compose restart gateway
 git -C teamable-backend switch master
 ```
 
-Then enable the workflow again and start a deployment by hand.
+Then enable the workflow again and start a deployment (5.1), to get back to the latest version.
 
 ### 5.4 Changes that stay manual
 
@@ -202,7 +183,7 @@ Open the run (link in the issue). The `::error::` line at the top says what happ
 
 | Message | State of the VM | What to do |
 |---|---|---|
-| "failed before the running stack was touched" | previous version, unchanged | Fix the cause in a pull request (build error: log of the step *Deploy*); the next merge deploys again |
+| "failed before the running stack was touched" | previous version, unchanged | Fix the cause in a pull request (build error: log of the step *Deploy*); then deploy again (5.1) |
 | "`<repo>` is on `<branch>`, not on …" | unchanged | Someone tests a branch on the VM (5.3). Ask, then switch back |
 | "has local changes to tracked files" | unchanged | `git -C <repo> status` and `git diff` on the VM. Put wanted changes in a pull request, then `git -C <repo> checkout -- .` |
 | "The image of a database, Moodle or nginx changed" | unchanged | Do the update by hand ([VM setup 15.4, 15.5](vm-setup.md#154-stack-files)), then deploy by hand |
@@ -210,7 +191,6 @@ Open the run (link in the issue). The `::error::` line at the top says what happ
 | "was rolled back. The VM runs the previous version again" | previous version | The new version does not start. Cause in the log lines of the services in the run; fix it in a pull request. If migrations ran, check the database (below) |
 | "the previous version does not either. Manual action needed" | broken | See below |
 | Run stays "Queued" | unchanged | Runner offline: on the VM `cd ~/actions-runner && sudo ./svc.sh status`, if needed `sudo ./svc.sh start`; log: `journalctl -u 'actions.runner.*' -n 100` |
-| Trigger workflow: "Secret VM_DEPLOY_TOKEN is missing" or `HTTP 401`/`403` | unchanged | Token missing or expired (4.3) |
 
 **Manual action needed.** On the VM:
 

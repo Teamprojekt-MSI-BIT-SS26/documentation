@@ -20,7 +20,7 @@ Ergebnisse aus der Umsetzungsphase.
 
 - [Local setup with Docker](Deployment/local-docker-setup.md)
 - [VM: Set up](Deployment/vm-setup.md)
-- [VM: Automatic deployment](Deployment/vm-deployment.md)
+- [VM: Deployment](Deployment/vm-deployment.md)
 - [Production plan (draft)](Deployment/production-plan.md)
 - [Ollama with Claude Code](Deployment/ollama-claude-code.md)
 
