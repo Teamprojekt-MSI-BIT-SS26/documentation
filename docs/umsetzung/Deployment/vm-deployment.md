@@ -42,7 +42,13 @@ Every deployment takes the latest commit of **all four** repositories, so one ru
 
 ### Why by hand
 
-A deployment after every merge was the first plan. For merges in the app repositories, it would need a personal access token in each of them, to start the workflow in `teamable-dev-stack`: the token is bound to the account of one person and has to be renewed regularly. Started by hand, no such token is needed, and putting a newer version on the VM is a conscious decision, the same for all four repositories.
+The runner asks GitHub for jobs all the time, so why does someone still have to click? The runner only looks for **waiting jobs**, not for new commits. A job only exists once something starts the workflow. That could also be a merge or a schedule; we decided against both:
+
+- **Changes that belong together would go live one by one.** Many features change the backend and the frontend, in two pull requests that are merged one after the other. A deployment after the first merge would put the new backend next to the old frontend, or the other way round.
+- **The rollback does not catch that.** The health check (section 2, step 7) only tests whether the services start and answer, not whether frontend and backend fit together. Each part is healthy on its own, so the run would be green and the VM would keep a broken combination.
+- **A trigger on merge needs a token.** The workflow is in `teamable-dev-stack`. To start it after a merge in one of the app repositories, that repository would need a personal access token, which is bound to the account of one person and has to be renewed regularly. A schedule in `teamable-dev-stack` would work without it, but has the same problem with changes that belong together.
+
+Started by hand, the deployment runs when all parts of a change are merged. That only works if everyone waits for that moment (team rule, section 5.1).
 
 ### Why a runner on the VM
 
@@ -142,6 +148,8 @@ In `teamable-dev-stack`: **Actions → Deploy to VM → Run workflow**, branch `
 ### 5.1 Start a deployment by hand
 
 **Team rule:** whoever merges to `master`/`main` in one of the four repositories starts a deployment afterwards, so that the VM always runs the latest version.
+
+If a change consists of pull requests in several repositories, merge all of them first, then deploy **once**. Every run takes the latest commit of all four repositories, so do not start one while only a part of such a change is merged.
 
 **Actions → Deploy to VM → Run workflow** in `teamable-dev-stack`. Everyone with write access to `teamable-dev-stack` can start it, which is the whole team; it does not depend on one person's account or token. Without *force*, it does nothing if all four checkouts are up to date. With *force*, it rebuilds and restarts anyway, e.g. after a change to `.env`.
 
