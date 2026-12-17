@@ -7,6 +7,10 @@ Sammlung der Rechercheergebnisse.
 - [Optionen zur Datenübertragung](LMS-Anbindung/uebertragungsoptionen.md)
 - [Moodle-API](LMS-Anbindung/moodle-api.md)
 
+## Angaben der Studierenden
+
+- [Spike 5: Datenquelle für die Angaben der Studierenden (Deutsch)](Studierendendaten/index.md) · [English](Studierendendaten/index_EN.md)
+
 ## Algorithmen
 
 - [Paper-Vorgaben und ihre Umsetzung im Code (Deutsch)](Algorithmen/PAPER_UMSETZUNG.md) · [English](Algorithmen/PAPER_IMPLEMENTATION.md)
