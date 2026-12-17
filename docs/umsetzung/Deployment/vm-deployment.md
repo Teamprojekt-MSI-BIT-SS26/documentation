@@ -9,7 +9,7 @@ One click in GitHub updates the [dev instance on the HTWG VM](vm-setup.md) to th
 
     **Team rule:** whoever merges to `master`/`main` deploys afterwards.
 
-| | |
+| Topic | Details |
 |---|---|
 | Code | `deploy.sh` and `.github/workflows/deploy.yml` in [`teamable-dev-stack`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack) |
 | Deployed branches | `master` (backend), `main` (the other three) |
