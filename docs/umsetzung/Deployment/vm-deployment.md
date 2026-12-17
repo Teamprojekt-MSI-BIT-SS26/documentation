@@ -42,6 +42,11 @@ In `teamable-dev-stack`: **Actions → Deploy to VM → ⋯ → Disable workflow
 
 ```bash
 cd /opt/teamable/teamable-dev-stack
+# only if the branch has database migrations: backup first
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' \
+  | gzip > /opt/teamable/backups/before-branch-test.sql.gz
+
+git -C teamable-backend fetch
 git -C teamable-backend switch my-branch
 docker compose up -d --build web && docker compose restart gateway
 # … test …
@@ -49,6 +54,8 @@ git -C teamable-backend switch master
 ```
 
 Then enable the workflow and deploy with ***force***. Without it, the container of the tested branch can keep running, because the deployment only compares commits.
+
+Migrations of the tested branch stay in the database after switching back. If `master` does not work with them, [restore the backup](#if-a-deployment-fails) from before the test.
 
 ### Changes that stay manual
 
@@ -65,6 +72,7 @@ Then enable the workflow and deploy with ***force***. Without it, the container 
 - **Issue:** opens in `teamable-dev-stack` with a link to the run and closes with the next successful deployment.
 - **Run:** red, with the cause in the `::error::` lines at the top. The README shows the status of the last run as a badge.
 - **Runner offline:** no issue opens. The job stays "Queued", and GitHub [cancels it after 24 hours](https://docs.github.com/en/actions/reference/limits). So check that your run really starts.
+- **Run cancelled:** no issue opens either, and the VM may be between two versions. Deploy again with *force*.
 
 Open the run (link in the issue). The `::error::` line at the top says what happened. Except for "Manual action needed", the VM still runs the previous version.
 
