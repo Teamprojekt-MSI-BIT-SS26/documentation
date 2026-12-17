@@ -61,7 +61,7 @@ The VM is only reachable via the HTWG VPN, and the RZ firewall only lets SSH in 
 | Cron job on the VM that pulls (`git pull` every few minutes) | Works without GitHub, but nobody sees a failure; there is no log in GitHub and no notification |
 | **Self-hosted runner on the VM** | Only outgoing HTTPS; runs, logs and failures are visible in GitHub; GitHub's own notifications and issues work. Chosen |
 
-GitHub says that self-hosted runners [should almost never be used for public repositories](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners), because anyone can open a pull request from a fork and run code on the runner. `teamable-dev-stack` is public. We keep the runner anyway, because the risk is covered: workflows from forks need approval (section 4.2), and `deploy.yml` has no trigger for pull requests (section 4.3). Members with write access can run code from any branch on the runner; we trust the team here.
+GitHub says that self-hosted runners [should almost never be used for public repositories](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners), because anyone can open a pull request from a fork and run code on the runner. `teamable-dev-stack` is public. We keep the runner anyway, because the risk is covered: workflows from forks need approval (section 4.2), and `deploy.yml` has no trigger for pull requests (section 4.3). Members with write access could still change the workflow on a branch and run other code on the runner; we trust the team here.
 
 ---
 
@@ -69,7 +69,7 @@ GitHub says that self-hosted runners [should almost never be used for public rep
 
 `deploy.sh` in `teamable-dev-stack`, in this order. Up to step 5, the running version is not touched at all.
 
-1. **Checks the checkouts.** Each of the four checkouts must be on its default branch and have no changes to tracked files. Otherwise the deployment stops with a message, so that a branch someone is testing on the VM is never overwritten (section 5.3). Checkouts that were checked before may already be updated then, although nothing was built; the next deployment therefore needs *force* (section 6). Untracked files such as `.env`, `docker-compose.override.yml`, the LTI keys and the backend `.dockerignore` are not touched.
+1. **Checks the checkouts.** Each of the four checkouts must be on its default branch and have no changes to tracked files. Otherwise the deployment stops with a message, so that a branch someone is testing on the VM is never overwritten (section 5.3). All four are checked before the first one is updated, so a stop changes nothing. Untracked files such as `.env`, `docker-compose.override.yml`, the LTI keys and the backend `.dockerignore` are not touched.
 2. **Updates the checkouts** with `git fetch` and a fast-forward merge. If nothing is new, it stops here ("nothing to deploy"). It compares the commits of the checkouts, not the running containers; *force* skips this check.
 3. **Checks the configuration**: `docker compose config` must work (all required variables in `.env`). Variables that are in `.env.example` but not in `.env` show up as a warning. If the image of `db`, `moodle-db`, `moodle`, `moodle-cron` or `gateway` changed, the deployment stops: such a change can migrate a database and stays a manual step ([VM setup 15.4 and 15.5](vm-setup.md#154-stack-files)). A changed `host-nginx.conf` or `teamable-proxy.conf` is deployed, but shows a warning, because the host nginx needs `sudo` ([VM setup, section 6](vm-setup.md#6-host-nginx)).
 4. **Keeps the running images** as `<image>:rollback`, then **builds** `web`, `frontend` and `algorithms` while the old version keeps running. If the build fails, the checkouts go back to the previous commits and the VM keeps running the old version, unchanged.
@@ -135,7 +135,7 @@ The runner needs outgoing HTTPS to `github.com` and `*.actions.githubusercontent
 
 Already in `teamable-dev-stack`: `.github/workflows/deploy.yml`, started by hand only (`workflow_dispatch`). The app repositories need no workflow and no secret for the deployment.
 
-`deploy.yml` has no `push` or `pull_request` trigger, and no `pull_request` trigger may be added: the runner on the VM must only run code that is on `main`. GitHub does not enforce this for a start by hand: **Run workflow** offers every branch, so always leave it on `main`.
+`deploy.yml` has no `push` or `pull_request` trigger, and no `pull_request` trigger may be added: the runner on the VM must only run code that is on `main`. **Run workflow** offers every branch, so always leave it on `main`; the job is skipped on any other branch.
 
 ### 4.4 First run
 
@@ -162,7 +162,7 @@ cd /opt/teamable/teamable-dev-stack
 
 A deployment from GitHub waits until one on the VM has finished, and the other way round, for up to 15 minutes; then it fails.
 
-**Which version runs on the VM:** open the latest successful run in [Actions → Deploy to VM](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml?query=is%3Asuccess). Its summary lists the commit of each of the four repositories after the run. A failed run does not change this: the VM still runs, or runs again after the rollback, the version of the latest successful run, unless the rollback failed too (section 6). If the run says "No new commits, nothing deployed", the table shows the checkouts; after a branch test or a stop in step 1, only a run with *force* makes sure that the containers match. Not shown in GitHub: a deployment started with `./deploy.sh` on the VM; its output shows the commits.
+**Which version runs on the VM:** open the latest successful run in [Actions → Deploy to VM](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml?query=is%3Asuccess). Its summary lists the commit of each of the four repositories after the run. A failed run does not change this: the VM still runs, or runs again after the rollback, the version of the latest successful run, unless the rollback failed too (section 6). If the run says "No new commits, nothing deployed", the table shows the checkouts; after a branch test (5.3), only a run with *force* makes sure that the containers match. Not shown in GitHub: a deployment started with `./deploy.sh` on the VM; its output shows the commits.
 
 ### 5.2 Block deployments
 
