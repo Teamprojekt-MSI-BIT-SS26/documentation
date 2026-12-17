@@ -5,9 +5,7 @@ One click in GitHub updates the [dev instance on the HTWG VM](vm-setup.md) to th
 !!! tip "In short"
     1. Merge **all** pull requests that belong together.
     2. In the repository `teamable-dev-stack`: [Actions → Deploy to VM → Run workflow](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml), branch `main`.
-    3. Check that the run is green. If not: [section 6](#6-if-a-deployment-fails).
-        - A failed run opens an issue in `teamable-dev-stack` with a link to the run. The next successful deployment closes it.
-        - To get an email, everyone sets **Watch → Custom → Issues** there once.
+    3. Check that the run is green. A failed run opens an issue there ([what to do](#6-if-a-deployment-fails)); for an email, set **Watch → Custom → Issues** once.
 
     **Team rule:** whoever merges to `master`/`main` deploys afterwards.
 
