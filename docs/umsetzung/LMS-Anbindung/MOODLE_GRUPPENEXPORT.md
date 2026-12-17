@@ -258,3 +258,61 @@ beim Aufräumen wird nicht gemeldet.
 - **HTWG:** Dienst, Funktionen und Systemrechte muss das Rechenzentrum einrichten. Die
   Speicherung des Tokens ist mit dem Datenschutz abzustimmen (siehe
   [Lösungsweg A, Probleme](../../recherche/LMS-Anbindung/moodle-upgrade-oauth2.md#a-web-service-token-der-lehrperson-empfohlen)).
+
+
+
+## Nachricht an Rechenzentrum:
+
+Hallo zusammen,
+
+Für den Einsatz im HTWG-Moodle bräuchten wir zwei Einrichtungen von Ihnen.
+Die Menüpfade sind aus der englischen Moodle-Oberfläche.
+
+
+Teamable als LTI-1.3-TOOL registrieren
+
+Tool name: Teamable
+Tool URL: https://teamable-analytics.in.htwg-konstanz.de/lti/launch/
+LTI version: LTI 1.3
+Public key type: RSA key
+Public key: siehe Anhang public.key (vollständig, inkl. BEGIN-/END-Zeile)
+Initiate login URL: https://teamable-analytics.in.htwg-konstanz.de/lti/login/
+Redirection URI(s): https://teamable-analytics.in.htwg-konstanz.de/lti/launch/
+Tool configuration usage: Show in activity chooser and as a
+preconfigured tool
+Default launch container: New window
+Services > IMS LTI Names and Role Provisioning: Use this service to
+retrieve members' information as per privacy settings
+Privacy > Share launcher's name with tool: Always
+Privacy > Share launcher's email with tool: Always
+
+Alle anderen Felder bleiben auf dem Standardwert, Custom Parameters brauchen
+wir nicht. 
+
+Bitte schicken Sie uns nach dem Speichern die Werte aus "View configuration
+details": Platform ID, Client ID und Deployment ID.
+
+
+Web Service für den Gruppenexport:
+
+Die Gruppen legt Teamable über die Moodle-Web-Services an, und zwar mit einem
+persönlichen Token der Lehrperson. Dafür bräuchten wir:
+Einen externen Dienst anlegen:
+   Site administration > Server > Web services > External services > Add
+   
+Name: Teamable
+Short name: teamable
+Enabled: ja
+Authorised users only: nein. Nur dann erzeugt Moodle das Token für
+ Lehrende automatisch unter Einstellungen > Sicherheitsschlüssel.
+Genau diese sieben Funktionen:
+   core_webservice_get_site_info
+   core_group_create_groupings
+   core_group_create_groups
+   core_group_assign_grouping
+   core_group_add_group_members
+   core_group_delete_groups
+   core_group_delete_groupings
+
+
+Viele Grüße
