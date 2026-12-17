@@ -3,7 +3,7 @@
 !!! info "What this is about"
     Runs Moodle 4.5, the Teamable backend, the Teamable frontend and the algorithms service for team generation locally in **one Docker Compose project**, with frontend and backend behind one [gateway](#the-gateway). It is used for development and to test the LTI launch, the student import and the team generation end to end.
 
-    The **same stack** runs on the HTWG VM; only the `.env` differs (locally plain HTTP on `*.localhost`, on the VM HTTPS via the host nginx). This page only describes what is different locally and otherwise refers to [Set up the HTWG VM](vm-setup.md).
+    The **same stack** runs on the HTWG VM; only the `.env` differs (locally plain HTTP on `*.localhost`, on the VM HTTPS via the host nginx). This page only describes what is different locally and otherwise refers to [VM: Set up](vm-setup.md).
 
     **Files:** repository [`teamable-dev-stack`](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack).
 

@@ -19,7 +19,8 @@ Ergebnisse aus der Umsetzungsphase.
 ## Deployment
 
 - [Local setup with Docker](Deployment/local-docker-setup.md)
-- [Set up the HTWG VM](Deployment/vm-setup.md)
+- [VM: Set up](Deployment/vm-setup.md)
+- [VM: Deployment](Deployment/vm-deployment.md)
 - [Production plan (draft)](Deployment/production-plan.md)
 - [Ollama with Claude Code](Deployment/ollama-claude-code.md)
 

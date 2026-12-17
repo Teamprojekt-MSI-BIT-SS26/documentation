@@ -1,4 +1,4 @@
-# Set up the HTWG VM
+# VM: Set up
 
 !!! info "What this is about"
     Step-by-step setup and operation of the dev instance on the HTWG VM: Teamable (frontend, backend and the algorithms service for team generation) and an own Moodle 4.5 with test data, behind HTTPS, reachable via the HTWG VPN. It runs the Teamable dev stack; how the stack works is explained in [Local setup with Docker](local-docker-setup.md#6-how-the-stack-works).
@@ -6,6 +6,8 @@
     The VM is used to test the LTI launch, the student import and the team generation on a server, to show Teamable to others and to try out Moodle versions (e.g. 5.3 for the RZ). It holds **test data only**. Production with real student data builds on this setup: [Production plan (draft)](production-plan.md).
 
     This page lists the commands in the order that works. The [local setup with Docker](local-docker-setup.md) uses the same stack and refers to sections 7 and 9 to 13 of this page.
+
+    With one click in GitHub, the VM updates itself to the latest commit of all four repositories: [VM: Deployment](vm-deployment.md). Sections 15.3 and 15.4 describe the same steps by hand.
 
 | | Value |
 |---|---|
@@ -623,6 +625,8 @@ Kernel updates only take effect after a reboot; if `/var/run/reboot-required` ex
 
 ### 15.3 Application code
 
+New commits on the default branches are deployed with one click in GitHub, with a health check and a rollback: [VM: Deployment](vm-deployment.md). On the VM, with the same checks: `./deploy.sh` in the stack folder ([5.1 there](vm-deployment.md#51-start-a-deployment-by-hand)). Without the script:
+
 ```bash
 cd /opt/teamable/teamable-dev-stack
 git -C teamable-backend pull
@@ -636,6 +640,8 @@ docker compose logs -f web
 Restart the gateway after `web` or `frontend` were recreated. nginx in the gateway resolves `web` and `frontend` to IP addresses only when it starts; recreated containers get new addresses, and the gateway answers `502` until it is restarted. A reboot of the VM starts all containers together and does not need this.
 
 ### 15.4 Stack files
+
+Also deployed with [VM: Deployment](vm-deployment.md), except new variables in `.env`, changed images of the databases, Moodle or nginx, and the host nginx files ([5.4 there](vm-deployment.md#54-changes-that-stay-manual)). By hand:
 
 ```bash
 cd /opt/teamable/teamable-dev-stack
@@ -704,4 +710,5 @@ The VM only has test data, so there are no regular backups. Moodle (`moodledata`
 | `web` cannot reach Moodle (`certs.php`, import) | Firewall on the VM (e.g. `ufw`) blocks connections from the Docker bridge to port 443 of the host. Allow 443 for the Docker networks |
 | `password authentication failed` / `Access denied` in the database logs | Password in `.env` differs from the one used when the volume was created (section 4) |
 | Disk full | Docker build cache and old images: `docker system prune` (never with `--volumes`, that deletes the data) |
+| Deployment failed | [If a deployment fails](vm-deployment.md#6-if-a-deployment-fails) |
 | More errors | [local setup with Docker](local-docker-setup.md#troubleshooting), [local setup](../../recherche/LMS-Anbindung/local-moodle-teamable-setup.md#troubleshooting) |
