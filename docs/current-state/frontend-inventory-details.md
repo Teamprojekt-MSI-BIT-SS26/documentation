@@ -1,5 +1,8 @@
 # Frontend: Code inventory details
 
+!!! info "Last checked: 2026-10-29"
+    Checked against: `teamable-frontend` @ `98ce1c8`, `teamable-backend` @ `183a36c`. Update this date whenever you check the page against the current code or setup ([rules](../process/documentation-rules.md#last-checked-note)).
+
 > **Purpose:** This page adds detail to [Frontend: Code inventory](frontend-inventory.md): the full folder tree with the configuration files and conventions, the key files with line references, and the complete list of known gaps. Read the main page first.
 >
 > **Version:** `teamable-frontend` @ [`98ce1c8`](https://github.com/Teamable-Analytics/teamable-frontend/tree/98ce1c8), `teamable-backend` @ [`183a36c`](https://github.com/Teamable-Analytics/teamable-backend/tree/183a36c) (as of 2026-10-29). Paths are relative to `teamable-frontend/` unless stated otherwise.

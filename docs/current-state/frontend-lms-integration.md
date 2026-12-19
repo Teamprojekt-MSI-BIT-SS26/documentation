@@ -1,5 +1,8 @@
 # Frontend: LMS integration
 
+!!! info "Last checked: 2026-10-30"
+    Update this date whenever you check the page against the current code or setup ([rules](../process/documentation-rules.md#last-checked-note)).
+
 > **Purpose:** This page describes the current state of `teamable-frontend` with a focus on the LMS integration (currently Canvas only). It shows **which LMS functions the system needs today**. It is not complete code documentation.
 >
 > **Important upfront:** The frontend **never** talks to Canvas directly. All LMS access goes through the backend (`teamable-backend`). The frontend only triggers actions (e.g. "import students") and displays data that the backend has fetched from the LMS before. What the backend actually calls in Canvas is described in the backend documentation. Here, the backend endpoints are only listed as the interface.

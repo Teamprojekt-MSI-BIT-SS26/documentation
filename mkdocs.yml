@@ -1,12 +1,18 @@
-site_name: Teamprojekt MSI-BIT SS26 – Dokumentation
+site_name: Teamable – Team project MSI-BIT SS26
 site_url: https://teamprojekt-msi-bit-ss26.github.io/documentation/
 repo_url: https://github.com/Teamprojekt-MSI-BIT-SS26/documentation
 repo_name: Teamprojekt-MSI-BIT-SS26/documentation
 edit_uri: edit/main/docs/
 
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
 theme:
   name: material
-  language: de
+  language: en
   features:
     - navigation.tabs
     - navigation.sections
@@ -22,17 +28,17 @@ theme:
       primary: indigo
       toggle:
         icon: material/brightness-7
-        name: Dunkles Design
+        name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: indigo
       toggle:
         icon: material/brightness-4
-        name: Helles Design
+        name: Switch to light mode
 
 plugins:
   - search:
-      lang: de
+      lang: en
 
 markdown_extensions:
   - admonition
@@ -56,3 +62,72 @@ markdown_extensions:
   - pymdownx.tasklist:
       custom_checkbox: true
 
+nav:
+  - Home: index.md
+  - Current state:
+      - current-state/index.md
+      - Frontend – code inventory: current-state/frontend-inventory.md
+      - Frontend – code inventory details: current-state/frontend-inventory-details.md
+      - Frontend – LMS integration: current-state/frontend-lms-integration.md
+      - Backend – LMS integration: current-state/backend-lms-integration.md
+  - Research:
+      - research/index.md
+      - LMS integration:
+          - research/lms-integration/index.md
+          - Spike 1 – result: research/lms-integration/spike-1-result.md
+          - Data transfer options: research/lms-integration/transfer-options.md
+          - Previous Canvas integration: research/lms-integration/previous-canvas-integration.md
+          - Moodle API: research/lms-integration/moodle-api.md
+          - Moodle token – critical points: research/lms-integration/moodle-token-problems.md
+          - Teams as groups in Moodle – options: research/lms-integration/moodle-group-export-options.md
+          - Local setup – Moodle + Teamable via LTI: research/lms-integration/local-moodle-teamable-setup.md
+      - Algorithms:
+          - research/algorithms/index.md
+          - Paper requirements and implementation: research/algorithms/paper-implementation.md
+          - Bugs: research/algorithms/bugs.md
+      - Student data (Spike 5): research/student-data/index.md
+      - AI coding setup:
+          - research/ai-coding-setup/index.md
+          - Overview: research/ai-coding-setup/01-overview.md
+          - Tools: research/ai-coding-setup/02-tools.md
+          - Operating models: research/ai-coding-setup/03-operating-models.md
+          - Engines: research/ai-coding-setup/04-engines.md
+          - Models: research/ai-coding-setup/05-models.md
+          - Hardware: research/ai-coding-setup/06-hardware.md
+          - Requirements: research/ai-coding-setup/07-requirements.md
+          - Our resources: research/ai-coding-setup/08-our-resources.md
+          - Evaluation: research/ai-coding-setup/09-evaluation.md
+          - Setup guide: research/ai-coding-setup/10-setup-guide.md
+          - Own server deployment (plan): research/ai-coding-setup/11-own-server-deployment.md
+          - Own server connection (plan): research/ai-coding-setup/12-own-server-connect.md
+  - Implementation:
+      - implementation/index.md
+      - Algorithm:
+          - implementation/algorithm/index.md
+          - 1. Running locally: implementation/algorithm/local-run.md
+          - 2. Test run: implementation/algorithm/test-run.md
+          - 3. Handover: implementation/algorithm/handover.md
+          - Team size and criteria: implementation/algorithm/team-formation-settings.md
+          - Project preferences and friends: implementation/algorithm/project-preferences-and-friends.md
+          - Demo: implementation/algorithm/demo.md
+      - Backend integration:
+          - implementation/backend-integration/index.md
+          - Integration and interface: implementation/backend-integration/integration.md
+          - Local backend tests: implementation/backend-integration/tests.md
+      - LMS integration:
+          - implementation/lms-integration/index.md
+          - Export teams to Moodle: implementation/lms-integration/moodle-group-export.md
+      - Frontend:
+          - implementation/frontend/index.md
+          - UI consistency: implementation/frontend/ui-consistency.md
+      - Deployment:
+          - implementation/deployment/index.md
+          - Local setup with Docker: implementation/deployment/local-docker-setup.md
+          - VM – set up: implementation/deployment/vm-setup.md
+          - VM – deployment: implementation/deployment/vm-deployment.md
+          - Production plan (draft): implementation/deployment/production-plan.md
+          - Ollama with Claude Code: implementation/deployment/ollama-claude-code.md
+  - Process:
+      - process/index.md
+      - Definition of Done: process/definition-of-done.md
+      - Documentation rules: process/documentation-rules.md

@@ -1,5 +1,8 @@
 # Backend: LMS integration
 
+!!! info "Last checked: 2026-10-19"
+    Checked against: `teamable-frontend` @ `98ce1c8`, `teamable-backend` @ `183a36c`. Update this date whenever you check the page against the current code or setup ([rules](../process/documentation-rules.md#last-checked-note)).
+
 This page describes **what Teamable currently needs from the LMS** and how the integration is implemented in the code. It is not meant to be complete code documentation. It only covers what relates to the LMS integration.
 
 - **Version:** `teamable-backend` @ `183a36c`, `teamable-frontend` @ `98ce1c8`

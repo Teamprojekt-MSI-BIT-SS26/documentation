@@ -1,10 +1,31 @@
-# Dokumentation
+# Documentation
 
-Projektdokumentation, gebaut mit [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) und veröffentlicht auf GitHub Pages:
+Project documentation of the team project MSI-BIT SS26 (Teamable), built with
+[MkDocs Material](https://squidfunk.github.io/mkdocs-material/) and published on GitHub Pages:
 https://teamprojekt-msi-bit-ss26.github.io/documentation/
 
+## Run locally
 
-## Neue Seite hinzufügen
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+mkdocs serve                     # http://127.0.0.1:8000
+mkdocs build --strict            # same check as the GitHub Action
+```
 
-1. Markdown-Datei unter `docs/` anlegen (z. B. `docs/recherche/neues-thema.md`).
-2. PR auf `main` → GitHub Action baut und deployt automatisch.
+## Rules
+
+- All pages are in English.
+- File and folder names: lowercase kebab-case (`moodle-group-export.md`), overview page per folder is `index.md`.
+- Every page is in `nav:` in `mkdocs.yml` and linked from its folder's `index.md`.
+- Pages about code or setup start with a "Last checked: YYYY-MM-DD" note.
+
+Details: [docs/process/documentation-rules.md](docs/process/documentation-rules.md)
+
+## Add a page
+
+1. Create the Markdown file in the right folder under `docs/`.
+2. Add it to `nav:` in `mkdocs.yml` and to the folder's `index.md`.
+3. Run `mkdocs build --strict`.
+4. Open a PR to `main`. After the merge, a GitHub Action builds and deploys automatically.
