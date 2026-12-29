@@ -7,7 +7,7 @@
 
     This page lists the commands in the order that works. The [local setup with Docker](local-docker-setup.md) uses the same stack and refers to sections 7 and 9 to 13 of this page.
 
-    With one click in GitHub, the VM updates itself to the latest commit of all four repositories: [VM: Deployment](vm-deployment.md). Sections 15.3 and 15.4 describe the same steps by hand.
+    With one click in GitHub, the VM updates itself to the latest commit of all four repositories: [VM: Deployment](vm-deployment.md). Section 15.4 describes the steps that stay manual.
 
 | | Value |
 |---|---|
@@ -625,23 +625,26 @@ Kernel updates only take effect after a reboot; if `/var/run/reboot-required` ex
 
 ### 15.3 Application code
 
-New commits on the default branches are deployed with one click in GitHub, with a health check and a rollback: [VM: Deployment](vm-deployment.md). On the VM, with the same checks: `./deploy.sh` in the stack folder ([5.1 there](vm-deployment.md#51-start-a-deployment-by-hand)). Without the script:
+Deploy with one click in GitHub: [VM: Deployment](vm-deployment.md). On the VM, `./deploy.sh` in the stack folder does the same, with backup, health check and rollback.
 
-```bash
-cd /opt/teamable/teamable-dev-stack
-git -C teamable-backend pull
-git -C teamable-frontend pull
-git -C algorithms pull
-docker compose up -d --build        # migrations run automatically on start
-docker compose restart gateway      # see below
-docker compose logs -f web
-```
+??? warning "Only if `deploy.sh` does not work: update by hand"
+    No backup, no rollback, and GitHub does not show this version.
 
-Restart the gateway after `web` or `frontend` were recreated. nginx in the gateway resolves `web` and `frontend` to IP addresses only when it starts; recreated containers get new addresses, and the gateway answers `502` until it is restarted. A reboot of the VM starts all containers together and does not need this.
+    ```bash
+    cd /opt/teamable/teamable-dev-stack
+    git -C teamable-backend pull
+    git -C teamable-frontend pull
+    git -C algorithms pull
+    docker compose up -d --build        # migrations run automatically on start
+    docker compose restart gateway      # see below
+    docker compose logs -f web
+    ```
+
+If you recreate `web` or `frontend` by hand, restart the gateway afterwards. nginx in the gateway resolves `web` and `frontend` to IP addresses only when it starts; recreated containers get new addresses, and the gateway answers `502` until it is restarted. A reboot of the VM starts all containers together and does not need this.
 
 ### 15.4 Stack files
 
-Also deployed with [VM: Deployment](vm-deployment.md), except new variables in `.env`, changed images of the databases, Moodle or nginx, and the host nginx files ([5.4 there](vm-deployment.md#54-changes-that-stay-manual)). By hand:
+Also deployed with [VM: Deployment](vm-deployment.md), except new variables in `.env`, changed images of the databases, Moodle or nginx, and the host nginx files ([details](vm-deployment.md#changes-that-stay-manual)). By hand:
 
 ```bash
 cd /opt/teamable/teamable-dev-stack
@@ -710,5 +713,5 @@ The VM only has test data, so there are no regular backups. Moodle (`moodledata`
 | `web` cannot reach Moodle (`certs.php`, import) | Firewall on the VM (e.g. `ufw`) blocks connections from the Docker bridge to port 443 of the host. Allow 443 for the Docker networks |
 | `password authentication failed` / `Access denied` in the database logs | Password in `.env` differs from the one used when the volume was created (section 4) |
 | Disk full | Docker build cache and old images: `docker system prune` (never with `--volumes`, that deletes the data) |
-| Deployment failed | [If a deployment fails](vm-deployment.md#6-if-a-deployment-fails) |
+| Deployment failed | [If a deployment fails](vm-deployment.md#if-a-deployment-fails) |
 | More errors | [local setup with Docker](local-docker-setup.md#troubleshooting), [local setup](../../recherche/LMS-Anbindung/local-moodle-teamable-setup.md#troubleshooting) |
