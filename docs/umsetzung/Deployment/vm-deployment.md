@@ -205,7 +205,7 @@ GitHub then lists the runner `htwg-vm` as **Idle**.
 ### Repository settings of `teamable-dev-stack`
 
 - [x] **Settings → Actions → General → Approval for running fork pull request workflows from contributors:** *Require approval for all external contributors* (2026-12-16).
-- [ ] **Settings → Branches:** protect `main` (pull request required). Open in all four repositories, planned in [TT 6.5](https://github.com/Teamprojekt-MSI-BIT-SS26/documentation/issues/101).
+- [x] **Settings → Branches:** protect `main` (pull request required, required check `ci`, also for admins). Done in all four repositories on 2026-12-29, see [CI and branch protection](ci.md).
 
 ### Workflow
 
